@@ -53,6 +53,7 @@ describe('Broken or hostile input', () => {
   test('AI returns 3am', () => assert.deepEqual(checkTimes([{ kind: 'free', day: 3, from: 3, to: 4 }]), []));
   test('AI returns end before start', () => assert.deepEqual(checkTimes([{ kind: 'free', day: 3, from: 20, to: 18 }]), []));
   test('AI returns plain prose', () => assert.throws(() => checkReply('Sure! They are free Thursday.')));
+  test('AI wording cannot ask one thing while the bot saves another', () => assert.match(checkReply({ intent: 'unclear', times: [F(3, 19), F(4, 15, 17)], followup: 'So Friday 3 to 5, right?' }).followup, /Thu after 7pm; free Fri 3pm-5pm\?/));
   test('AI returns times as text', () => assert.deepEqual(checkTimes([{ kind: 'free', day: '3', from: '20', to: '22' }]), [F(3, 20)]));
 });
 describe('Message delivery', () => {

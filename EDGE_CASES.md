@@ -1,6 +1,6 @@
 # Edge cases
 
-141 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+142 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -61,6 +61,7 @@
 - [x] AI returns 3am
 - [x] AI returns end before start
 - [x] AI returns plain prose
+- [x] AI wording cannot ask one thing while the bot saves another
 - [x] AI returns times as text
 
 ## Message delivery

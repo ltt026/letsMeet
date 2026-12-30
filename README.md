@@ -5,7 +5,7 @@
 **Find a time to meet by text. No grid to paint, no one to chase.**
 
 ![Status](https://img.shields.io/badge/status-working_demo-ffd02e?style=flat-square&labelColor=15130a)
-![Tests](https://img.shields.io/badge/tests-236_passing-1c4fe0?style=flat-square&labelColor=15130a)
+![Tests](https://img.shields.io/badge/tests-237_passing-1c4fe0?style=flat-square&labelColor=15130a)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-1c4fe0?style=flat-square&labelColor=15130a)
 
 <img src="docs/one-text.png" alt="Maya's phone, with one text listing the open times to keep or turn off" width="860">
@@ -46,7 +46,7 @@ flowchart LR
 | **Changes** | Add or remove people, change the length, set a place, cancel |
 | **Calendars** | Imports `.ics` files from Google, Apple and Outlook |
 
-There are [141 tested edge cases](EDGE_CASES.md).
+There are [142 tested edge cases](EDGE_CASES.md).
 
 <div align="center"><img src="docs/locked-in.png" alt="A locked-in plan after Sam joins late, with a button to update the calendar invite" width="860"></div>
 
