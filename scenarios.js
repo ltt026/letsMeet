@@ -1,0 +1,16 @@
+// Edge cases you can load with one tap. Each step is [who, message], or 'skip' to let hours pass, or 'yes'/'no' for the organizer's decision.
+export const FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can';
+export const SCENARIOS = [
+  { name: 'Someone never answers', see: 'alex', steps: [['alex', 'yes'], ['maya', 'yes'], 'skip', 'skip'] },
+  { name: 'Only an optional person is silent', see: 'alex', off: true, steps: [['alex', 'thurs after 6'], ['maya', 'yes'], ['leo', 'yes'], 'skip', 'skip'] },
+  { name: 'The organizer goes quiet', see: 'alex', steps: ['skip'] },
+  { name: "Someone needed can't come at all", see: 'alex', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', "i can't come at all"]] },
+  { name: "Someone shouldn't be in the meeting", see: 'leo', steps: [['alex', 'yes'], ['leo', "i'm not supposed to be in this meeting"]] },
+  { name: 'Someone frees up after it locks', see: 'maya', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'yes'], ['sam', 'actually i can make it']] },
+  { name: 'Someone needed drops out after it locks', see: 'alex', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'yes'], ['leo', "can't make it anymore"]] },
+  { name: 'Someone uninvited texts in', see: 'alex', first: '1 hr project meeting next week w/ Maya and Leo', steps: [['alex', 'yes'], ['sam', 'can i come']] },
+  { name: 'No time works for everyone', see: 'alex', steps: [['alex', 'yes'], ['maya', 'only friday'], ['leo', 'only thursday']] },
+  { name: 'Someone changes their mind midway', see: 'maya', steps: [['alex', 'yes'], ['maya', 'yes'], ['maya', 'cant thurs'], ['leo', 'yes']] },
+  { name: 'A vague answer', see: 'leo', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'idk maybe friday']] },
+  { name: 'Nobody has a calendar connected', see: 'alex', off: true, steps: [] },
+];
