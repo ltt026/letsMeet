@@ -114,6 +114,14 @@ describe('Changes to the group', () => {
   test('person marked busy says they can come before it locks', () => { const s = asked(); send(s, 'sam', 'actually i can make it'); assert.ok(person(s, 'sam').asked); send(s, 'sam', '1'); send(s, 'maya', 'yes'); send(s, 'leo', 'yes'); assert.equal(statusAt(person(s, 'sam'), s.locked, s.length), 'yes'); });
   test('needed person drops out, then takes it back before the organizer decides', () => { const s = locked(); send(s, 'leo', "can't make it anymore"); send(s, 'leo', 'wait i can make it'); assert.equal(s.decisions.length, 0); assert.equal(label(s.locked), 'Thu 7pm'); });
 });
+describe('An optional person can come after all', () => {
+  const ways = ['im coming', 'ill be there', 'count me in', 'im in', 'i can come last minute', 'nvm im free', 'hey can i still come', 'my shift got cancelled i can come', 'im free thursday now', 'thursday works now', 'free all week now', 'i can make it at 7'];
+  for (const w of ways) test(`after it locks, everyone going is told: "${w}"`, () => { const s = locked(); send(s, 'sam', w); for (const p of ['alex', 'maya', 'leo']) assert.match(last(s, p), /Sam can make it too.*invite is updated/); assert.match(last(s, 'sam'), /You're in/); });
+  test('"omw" from someone not counted yet adds them too', () => { const s = locked(); send(s, 'sam', 'omw'); assert.ok(all(s, 'maya').some(t => /Sam can make it too/.test(t))); });
+  test('before it locks, people who already answered are told', () => { const s = asked(); send(s, 'maya', 'yes'); send(s, 'sam', 'im coming'); send(s, 'sam', '1'); assert.match(last(s, 'maya'), /Sam can come after all/); assert.match(last(s, 'alex'), /Sam can come after all/); });
+  test('two optional people join late, one after the other', () => { const s = go('1 hr project meeting next week w/ Maya, and Leo if he can, and Sam if he can', c => c.map(p => p.id === 'leo' ? { ...p, events: c[3].events } : p)); send(s, 'alex', 'yes'); send(s, 'maya', 'yes'); for (let i = 0; i < 3 && s.locked === null; i++) bot.tick(s); send(s, 'leo', 'im coming'); send(s, 'sam', 'im coming'); assert.match(last(s, 'maya'), /Sam can make it too.*Leo and Sam/); });
+  for (const w of ["i can come if my shift ends early", "i don't think i can make it"]) test(`not mistaken for a yes: "${w}"`, () => assert.notEqual(read(w, ctx).sure && read(w, ctx).reply.intent, 'yes'));
+});
 describe('Changes to the meeting', () => {
   test('organizer cancels before anyone was texted', () => { const s = go(); send(s, 'alex', 'nvm'); assert.equal(s.phase, 'cancelled'); assert.equal(all(s, 'maya').length, 0); });
   test('organizer cancels after it locks', () => { const s = locked(); send(s, 'alex', 'cancel it'); assert.match(last(s, 'maya'), /is off/); });

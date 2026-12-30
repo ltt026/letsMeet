@@ -1,7 +1,7 @@
 import { statusAt } from '../scheduler.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { route, understand, newState, kickoff, reply, person, label, nextMonday, place, invite, context, decideFor, question, canLock, lockNow, tick } from '../engine.js';
-import { parseRules } from '../parser.js'; import { makeCast } from '../cast.js'; import { SCENARIOS, FIRST } from '../scenarios.js';
+import { route, understand, newState, kickoff, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../engine.js';
+import { makeCast } from '../cast.js'; import { SCENARIOS, FIRST } from '../scenarios.js';
 const mon = nextMonday(new Date(2026, 11, 30));
 const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); kickoff(s, text); return s; };
 const send = (s, id, text) => { if (route(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
@@ -74,7 +74,7 @@ test('only optional people silent: locks on its own', () => {
   const s = go(undefined, c => c.map(p => ({ ...p, connected: false }))); send(s, 'alex', 'thurs after 6'); send(s, 'maya', 'yes'); send(s, 'leo', 'yes');
   assert.equal(s.locked, null); tick(s); tick(s); assert.equal(label(s.locked), 'Thu 6pm');
 });
-export const play = c => { const s = go(c.first || FIRST, x => c.off ? x.map(p => ({ ...p, connected: false })) : x);
+const play = c => { const s = go(c.first || FIRST, x => c.off ? x.map(p => ({ ...p, connected: false })) : x);
   for (const x of c.steps) x === 'skip' ? tick(s) : typeof x === 'string' ? decideFor(s, x === 'yes') : send(s, ...x); return s; };
 for (const c of SCENARIOS) test('scenario: ' + c.name, () => {
   const s = play(c); if (process.env.SHOW) console.log('\n## ' + c.name + ' [' + s.phase + ']\n' + s.people.map(p => p.name + ': ' + p.chat.slice(p.organizer ? 2 : 0).map(m => (m.from === 'me' ? '> ' : '') + m.text.replace(/\n/g, ' ')).join(' | ')).join('\n'));

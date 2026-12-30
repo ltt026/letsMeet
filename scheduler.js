@@ -20,21 +20,29 @@ function blockStatus(p, t) {
 
 // "yes" | "maybe" | "no" | "unknown". An empty calendar is "unknown", never "yes".
 export function statusAt(p, start, length) {
-  const seen = new Set();
-  for (let t = start; t < start + length; t += BLOCK) seen.add(blockStatus(p, t));
-  return ['no', 'unknown', 'maybe'].find(s => seen.has(s)) || 'yes';
+  let worst = 'yes';
+  for (let t = start; t < start + length; t += BLOCK) {
+    const b = blockStatus(p, t);
+    if (b === 'no') return b;
+    if (b === 'unknown' || (b === 'maybe' && worst === 'yes')) worst = b;
+  }
+  return worst;
 }
+// Every start time that fits inside the windows.
+export const startsIn = (windows, length) => windows.flatMap(w => {
+  const out = [];
+  for (let t = w.start; t + length <= w.end; t += BLOCK) out.push(t);
+  return out;
+});
 
 function score(people, windows, length) {
   const MAYBE = 1 - 1 / (people.length + 1); // one more person always beats a nicer time
-  const slots = [];
-  for (const w of windows) for (let t = w.start; t + length <= w.end; t += BLOCK) {
+  return startsIn(windows, length).map(t => {
     const st = people.map(p => statusAt(p, t, length));
     const now = st.reduce((a, s) => a + (s === 'yes' ? 1 : s === 'maybe' ? MAYBE : 0), 0);
-    slots.push({ start: t, st, now, best: now + st.filter(s => s === 'unknown').length,
-      blocked: people.filter((p, i) => p.required && st[i] === 'no').map(p => p.id) });
-  }
-  return slots;
+    return { start: t, st, now, best: now + st.filter(s => s === 'unknown').length,
+      blocked: people.filter((p, i) => p.required && st[i] === 'no').map(p => p.id) };
+  });
 }
 
 // The few open stretches worth asking about, so each person can check them all in one go.

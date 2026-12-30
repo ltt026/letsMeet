@@ -26,6 +26,9 @@ const YES = /^(y|ya|ye|yes|yea|yeah|yep|yup|si|sí|sure|ok|okay|k|kk|works|bet|p
 const NO = /^(n|no|nah|nope|none|none of (them|those)( works?)?|none work|neither|neither works?|cant|i cant|sorry|sorry no|no sorry|sorry cant|(i|im)? ?cant make it( anymore)?|cant (go|come)( anymore)?|cant do (that|it|those|any of those)|nah cant|no cant|busy|im busy|(that )?doesnt work|(those|that) (dont|doesnt) work|no good|👎)$/;
 const OUT = /\b(count me out|im out|not coming|cant (come|make it|go) at all|cant (come|make it) (to )?(any|this)|out of town|not going|wont (make it|be able|be there|come)|skip me|go (on )?without me|have to skip|cant be there at all|away (all|that) week)\b/;
 const WRONG = /\b(wrong (number|person)|not (in|on|part of) (this|the|that|your) (group|project|meeting|team|class|thing|one)|not supposed to be (in|on|at|here|part)|shouldnt be (in|on|part)|dont (know|have) (any )?alex|not my (group|project|meeting)|dropped (the|this) class|remove me|take me off|stop texting|unsubscribe)\b/;
+// "I'm coming", "my shift got cancelled so i can come". Only when there's no day, time or condition attached.
+const COMING = /\b(i can (still )?(come|make it|be there|go|join)|ill (be there|come|join|make it)|im (coming|joining|in|free)|count me in|can i (still )?(come|join))\b/;
+const CATCH = /\d|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(if|unless|until|till|maybe|might|only|but|not|cant|dont|think|probably|after|before|except|morning|afternoon|evening|night|when|class|bed)\b/;
 const LATER = /^(let me check|ill (check|get back to you|let you know)|get back to you|not sure yet|dont know yet|give me a (sec|min|minute|bit)|one sec|hold on|brb|busy (right now|rn)|ill (reply|answer) later|can i (reply|answer|tell you) later|in class( rn| right now)?|driving( rn| right now)?)\b/;
 const ZONE = /\b(est|edt|cst|cdt|mst|mdt|pst|pdt|gmt|utc|eastern|pacific|my time|your time)\b/;
 const NOT_NEXT_WEEK = /\b(today|tonight|tomorrow|tmrw|tmr|this week|week after|next month|following week|in two weeks)\b/;
@@ -61,6 +64,7 @@ export function quick(text, windows = []) {
   if (WRONG.test(t)) return { intent: 'wrong', times: [] };
   if (OUT.test(t)) return { intent: 'out', times: [] };
   if (YES.test(t)) return { intent: 'yes', times: [] };
+  if (COMING.test(t) && !CATCH.test(t)) return { intent: 'yes', times: [] };
   if (NO.test(t)) return { intent: 'no', times: [] };
   if (ZONE.test(t)) return { intent: 'unclear', times: [], followup: 'I list every time in the organizer\'s time zone. Which of the listed times work for you?' };
   if (windows.length) {
@@ -118,7 +122,7 @@ const NEG = /\b(no|not|nah|nope|cant|cannot|wont|busy|unavailable|bad|never|dont
 const HEDGE = /\b(idk|maybe|might|not sure|unsure|depends|possibly|probably|i think|kinda|perhaps)\b/;
 
 // Words the rules fully understand. One unknown word means the message may say something they'd miss.
-const KNOWN = new RegExp('^(\\d{1,2}(:\\d\\d)?(am|pm|a|p|ish|s)?|(mon|tue|wed|thu|fri)[a-z]*|' + `i|im|id|ill|a|an|the|on|at|or|and|to|til|till|until|from|after|past|before|by|between|of|for|me|my|is|are|its|it|be|would|do|can|could|cant|cannot|wont|not|no|nah|nope|yes|yeah|yep|sure|ok|okay|but|except|only|just|any|day|days|time|times|all|everyday|weekdays|anytime|whenever|week|next|that|this|free|busy|works?|work|good|fine|great|better|best|open|available|unavailable|have|got|class|classes|practice|shift|lab|morning|mornings|afternoon|afternoons|evening|evenings|night|nights|noon|too|early|late|rather|prefer|go|sorry|instead|both|either|around|about|like|onwards?|later|earlier|than|thanks|idk|maybe|might|probably|hmm|dont|doesnt|leave|btwn|btw`.replace(/\s/g, '') + ')$');
+const KNOWN = new RegExp('^(\\d{1,2}(:\\d\\d)?(am|pm|a|p|ish|s)?|(mon|tue|wed|thu|fri)[a-z]*|' + `i|im|id|ill|a|an|the|on|at|or|and|to|til|till|until|from|after|past|before|by|between|of|for|me|my|is|are|its|it|be|would|do|can|could|cant|cannot|wont|not|no|nah|nope|yes|yeah|yep|sure|ok|okay|but|except|only|just|any|day|days|time|times|all|everyday|weekdays|anytime|whenever|week|next|that|this|free|busy|works?|work|good|fine|great|better|best|open|available|unavailable|have|got|class|classes|practice|shift|lab|morning|mornings|afternoon|afternoons|evening|evenings|night|nights|noon|too|early|late|rather|prefer|go|sorry|instead|both|either|around|about|like|onwards?|later|earlier|than|thanks|idk|maybe|might|probably|hmm|dont|doesnt|now|actually|nvm|still|come|make|wait|leave|btwn|btw`.replace(/\s/g, '') + ')$');
 
 // Decides whether a model is needed at all. sure: false means "ask the model".
 export function read(text, ctx) {
