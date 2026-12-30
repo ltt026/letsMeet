@@ -12,5 +12,9 @@ export const SCENARIOS = [
   { name: 'No time works for everyone', see: 'alex', steps: [['alex', 'yes'], ['maya', 'only friday'], ['leo', 'only thursday']] },
   { name: 'Someone changes their mind midway', see: 'maya', steps: [['alex', 'yes'], ['maya', 'yes'], ['maya', 'cant thurs'], ['leo', 'yes']] },
   { name: 'A vague answer', see: 'leo', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'idk maybe friday']] },
+  { name: 'Someone busy says they can come', see: 'sam', steps: [['alex', 'yes'], ['sam', 'actually i can make it']] },
+  { name: 'Organizer shortens it after it locks', see: 'maya', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'yes'], ['alex', 'make it 30 min']] },
+  { name: 'Someone texts STOP', see: 'alex', steps: [['alex', 'yes'], ['leo', 'STOP']] },
+  { name: 'Running late', see: 'maya', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'yes'], ['leo', 'running 10 min late sorry']] },
   { name: 'Nobody has a calendar connected', see: 'alex', off: true, steps: [] },
 ];

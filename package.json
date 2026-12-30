@@ -1,1 +1,1 @@
-{ "name": "text-scheduler", "private": true, "type": "module", "scripts": { "test": "node --test test/*.test.js", "start": "npx serve ." } }
+{ "name": "lets-meet", "private": true, "type": "module", "scripts": { "test": "node --test test/*.test.js", "cases": "node cases.js", "start": "npx serve ." } }
