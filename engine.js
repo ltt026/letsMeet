@@ -1,6 +1,6 @@
 // The conversation: takes messages in, updates state, writes the bot's texts. State is plain JSON.
 import { BLOCK, decide, openings, startsIn, statusAt } from './scheduler.js';
-import { DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, parseRules, read } from './parser.js';
+import { DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, read } from './parser.js';
 
 export const at = (monday, day, h) => {
   const d = new Date(monday);
