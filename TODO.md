@@ -1,0 +1,65 @@
+# To do
+
+Things to actually build, roughly in order inside each section. The current version is a simulation.
+
+## Kickoff: what the bot asks the organizer
+
+Read as much as possible from the first text, then ask only for what's missing, in one message. Never a long form.
+
+**Always needed**
+- [ ] Guests: who's coming, and who is required or optional
+- [ ] Length
+- [ ] Date range: next week, this week, or specific dates
+- [ ] Format: in person, video call or phone
+
+**Ask only when it matters**
+- [ ] Location if in person, or a link if it's a call (let the organizer say "decide later")
+- [ ] Time limits, like "evenings only" or "not before 10am"
+- [ ] Answer-by deadline, which sets when nudges go out
+- [ ] Minimum number of people for it to go ahead
+- [ ] Time zone, if anyone is somewhere else
+- [ ] One-time or repeating
+- [ ] Title and notes, like an agenda or what to bring
+
+**Behavior**
+- [ ] Sensible defaults, shown back for a quick "looks right"
+- [ ] Let the organizer change any of these later by text
+- [ ] Remember the usual answers for groups that meet often
+
+## Calendar invites
+
+- [ ] Change "Your invite is updated" to "Tap to update your calendar" until updates are automatic
+- [ ] Show the organizer as host in the invite notes
+- [ ] Test updating and cancelling in the real Google, Apple and Outlook apps
+- [ ] Make the organizer the real host: one event on their calendar, with everyone else as guests
+- [ ] Send time, place and guest changes automatically
+- [ ] Treat Yes/No/Maybe in a calendar app the same as a text to the bot
+- [ ] If the organizer has no calendar connected, let the app host and email the invites
+- [ ] Collect guests' email addresses (the web link is a good place)
+
+## Calendars and accounts
+
+- [ ] Accounts and a database
+- [ ] Connect Google and Apple calendars once, before the first plan, storing only busy times
+- [ ] Keep the numbered list for anyone who hasn't connected
+
+## Getting it to people
+
+- [ ] Web link people can answer from any phone
+- [ ] App Clip on the same link
+- [ ] Real texting, with consent and STOP handled by the provider too
+- [ ] Privacy policy
+
+## Scheduling gaps
+
+- [ ] More than one plan at a time
+- [ ] This week, weekends and later weeks
+- [ ] Different time zones
+- [ ] Repeating meetings
+- [ ] Guests bringing someone
+
+## Proof it works
+
+- [ ] Try the demo with 3 to 5 friends and note where they get stuck
+- [ ] Time it against When2meet with a real group
+- [ ] Compare plain rules, a small model and a larger one on about 200 real replies: accuracy, cost and speed

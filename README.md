@@ -84,9 +84,7 @@ It needs Node 22. Run locally, the demo uses only the plain rules, because no AI
 
 - [x] Full conversation, simulated in the browser
 - [x] Calendar import and updating invites
-- [ ] Real accounts and a database
-- [ ] Live Google and Apple calendar sync, connected before the first plan
-- [ ] Real texting
-- [ ] More than one plan at a time, other weeks, and time zones
+
+Next up: real invites, accounts and live calendars. The full list is in [TODO.md](TODO.md).
 
 The people and calendars in the demo are made up.
