@@ -1,9 +1,10 @@
 // Reads an .ics file (Google Calendar and Apple Calendar both export these) into busy times.
 // Handles time zones, all-day events, daily and weekly repeats, skipped dates and moved events.
 const DAY = 864e5;
+const formats = {};
 const parts = (ms, tz) => {
   const o = {};
-  for (const p of new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(ms)) o[p.type] = +p.value;
+  for (const p of (formats[tz] ??= new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })).formatToParts(ms)) o[p.type] = +p.value;
   return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second);
 };
 // wall: the clock reading, held as if it were UTC
@@ -14,7 +15,9 @@ const toUTC = (wall, tz) => {
   return t;
 };
 const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
-const zone = tz => { try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch { return local; } };
+// Outlook writes Windows zone names.
+const WINDOWS = { 'Central Standard Time': 'America/Chicago', 'Eastern Standard Time': 'America/New_York', 'Pacific Standard Time': 'America/Los_Angeles', 'Mountain Standard Time': 'America/Denver', 'GMT Standard Time': 'Europe/London', 'W. Europe Standard Time': 'Europe/Berlin', 'Romance Standard Time': 'Europe/Paris', 'SE Asia Standard Time': 'Asia/Jakarta', 'Singapore Standard Time': 'Asia/Singapore', 'India Standard Time': 'Asia/Kolkata', 'China Standard Time': 'Asia/Shanghai', 'Tokyo Standard Time': 'Asia/Tokyo' };
+const zone = raw => { const tz = WINDOWS[raw] || (raw.match(/[A-Z][A-Za-z_]+\/[A-Za-z_/]+$/) || [raw])[0]; try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch { return local; } };
 
 function when(value, params, fallback) {
   const m = value.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/);
@@ -45,33 +48,35 @@ export function busyFromICS(text, from, to) {
     else if (name === 'RECURRENCE-ID') { const d = when(v, params, fallback); if (d) e.moved = toUTC(d.wall, d.tz); }
     else if (name === 'UID') e.uid = v;
     else if (name === 'SUMMARY') e.what = v.replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ');
-    else if (name === 'TRANSP') e.free = v === 'TRANSPARENT';
+    else if (name === 'TRANSP') { e.free = v === 'TRANSPARENT'; e.solid = v === 'OPAQUE'; }
     else if (name === 'STATUS') e.off = v === 'CANCELLED';
   }
   const moved = new Set(events.filter(x => x.moved != null).map(x => x.uid + x.moved)), out = [];
   let unread = 0;
   for (const x of events) {
-    if (x.free || x.off || x.start.allDay) continue; // birthdays and all-day banners rarely mean "busy"
+    if (x.free || x.off || (x.start.allDay && !x.solid)) continue; // birthdays and all-day banners rarely mean "busy", unless marked so
     const { wall, tz } = x.start, first = toUTC(wall, tz);
-    const len = x.end ? toUTC(x.end.wall, x.end.tz) - first : x.dur ?? 0;
+    const len = x.end ? toUTC(x.end.wall, x.end.tz) - first : x.dur ?? (x.start.allDay ? DAY : 0);
     if (len <= 0) continue;
-    const add = w => {
+    const add = (w, until = Infinity) => {
+      if (w < from - len - 2 * DAY || w > to + 2 * DAY) return; // skip the slow zone maths far outside the week
       const t = toUTC(w, tz);
+      if (t > until) return;
       if (t < to && t + len > from && !x.skip.includes(t) && !(x.moved == null && moved.has(x.uid + t))) out.push({ start: t, end: t + len, what: x.what || 'Busy' });
     };
     if (!x.rule || x.moved != null) { add(wall); continue; }
     const { FREQ, INTERVAL = 1, COUNT, UNTIL, BYDAY } = x.rule;
     if (FREQ !== 'WEEKLY' && FREQ !== 'DAILY') { add(wall); unread++; continue; }
-    const u = UNTIL && when(UNTIL, {}, tz), stop = Math.min(to + DAY, u ? toUTC(u.wall + (u.allDay ? DAY - 1 : 0), u.tz) : Infinity);
+    const u = UNTIL && when(UNTIL, {}, tz), until = u ? toUTC(u.wall + (u.allDay ? DAY - 1 : 0), u.tz) : Infinity, stop = Math.min(to, until) + 2 * DAY;
     const wd = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], days = BYDAY ? BYDAY.split(',').map(d => wd.indexOf(d.slice(-2))) : null;
     const sinceMon = d => (new Date(d).getUTCDay() + 6) % 7, weekOf = wall - sinceMon(wall) * DAY;
     let n = 0;
-    for (let w = wall, i = 0; toUTC(w, tz) <= stop && i < 20000; w += DAY, i++) {
+    for (let w = wall, i = 0; w <= stop && i < 40000; w += DAY, i++) {
       const hit = FREQ === 'DAILY' ? i % INTERVAL === 0 && (!days || days.includes(new Date(w).getUTCDay()))
         : Math.floor((w - weekOf) / (7 * DAY)) % INTERVAL === 0 && (days || [new Date(wall).getUTCDay()]).includes(new Date(w).getUTCDay());
       if (!hit) continue;
       if (COUNT && ++n > +COUNT) break;
-      add(w);
+      add(w, until);
     }
   }
   return { busy: out.sort((a, b) => a.start - b.start), unread };

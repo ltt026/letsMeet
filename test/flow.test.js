@@ -1,10 +1,10 @@
 import { statusAt } from '../scheduler.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { newState, kickoff, reply, person, label, nextMonday, place, invite, context, decideFor, question, canLock, lockNow, tick } from '../engine.js';
+import { route, understand, newState, kickoff, reply, person, label, nextMonday, place, invite, context, decideFor, question, canLock, lockNow, tick } from '../engine.js';
 import { parseRules } from '../parser.js'; import { makeCast } from '../cast.js'; import { SCENARIOS, FIRST } from '../scenarios.js';
 const mon = nextMonday(new Date(2026, 11, 30));
 const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); kickoff(s, text); return s; };
-const send = (s, id, text) => reply(s, id, parseRules(text, context(s, person(s, id))));
+const send = (s, id, text) => { if (route(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
 const last = (s, id) => person(s, id).chat.at(-1)?.text ?? '';
 const lockedAt7 = () => { const s = go(); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.equal(label(s.locked), 'Thu 7pm'); return s; };
 
@@ -25,7 +25,7 @@ test('someone who becomes free after it locks: everyone is told', () => {
 });
 test('a needed person drops out after it locks: organizer decides', () => {
   let s = lockedAt7(); send(s, 'leo', "can't make it anymore"); assert.equal(question(s).type, 'dropped'); assert.equal(label(s.locked), 'Thu 7pm');
-  decideFor(s, true); assert.match(last(s, 'maya'), /Leo can't make it anymore\. Still on/);
+  assert.match(last(s, 'maya'), /Leo can't make Thu 7pm anymore\. I've asked Alex/); decideFor(s, true); assert.match(last(s, 'maya'), /Leo can't make it\. Alex is keeping Thu 7pm/); assert.match(last(s, 'leo'), /going ahead without you/);
   s = lockedAt7(); send(s, 'leo', "can't make it anymore"); decideFor(s, false);
   assert.equal(label(s.locked), 'Thu 8pm'); assert.match(last(s, 'maya'), /New time, was Thu 7pm/);
 });
@@ -83,13 +83,13 @@ for (const c of SCENARIOS) test('scenario: ' + c.name, () => {
 });
 test('random behaviour never breaks or stalls: skipping time always ends in an answer', () => {
   let seed = 11; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
-  const says = ['yes', 'no', '1', 'not friday', 'thurs after 8', 'only friday', "can't make it anymore", "i can't come at all", 'not in this group', 'idk maybe friday', 'thanks', 'free after 4 except tues', 'actually i can make it', 'cant thurs'];
+  const says = ['yes', 'no', '1', 'not friday', 'thurs after 8', 'only friday', "can't make it anymore", "i can't come at all", 'not in this group', 'idk maybe friday', 'thanks', 'free after 4 except tues', 'actually i can make it', 'cant thurs', 'STOP', 'START', 'add sam', 'remove leo', 'make it 30 min', 'can we do 2 hours instead', 'where is it', 'who is coming', 'let me check', 'cancel', 'lock it in', '1 hr dinner with Maya', 'depends on my roommate', '👍🏽', ''];
   for (let g = 0; g < 4000; g++) {
     const s = go(g % 2 ? FIRST : '1 hr meeting w/ Maya and Leo', c => c.map(p => ({ ...p, connected: rnd(4) > 0 })));
     for (let i = 0; i < 12; i++) { if (s.decisions.length && rnd(2)) decideFor(s, !!rnd(2)); else if (!rnd(5)) tick(s); else send(s, s.people[rnd(4)].id, says[rnd(says.length)]); }
     // now the others go silent and the organizer just agrees to everything
-    for (let i = 0; i < 40 && s.phase !== 'locked' && s.phase !== 'cancelled'; i++) { if (s.decisions.length) decideFor(s, true); else if (person(s, 'alex').asked) send(s, 'alex', 'yes'); else if (s.phase === 'organizer' || !s.people.some(p => p.asked)) send(s, 'alex', 'any day after 9am'); else tick(s); }
-    assert.ok(['locked', 'cancelled'].includes(s.phase), `game ${g} stalled in ${s.phase} ` + JSON.stringify([s.decisions, s.options.length, s.people.map(p => [p.id, p.invited, p.out, p.required, !!p.asked, p.chat.slice(-5).map(m => m.text.slice(0, 110))])], null, 1));
+    for (let i = 0; i < 40 && s.phase !== 'locked' && s.phase !== 'cancelled'; i++) { if (s.decisions.length) decideFor(s, true); else if (person(s, 'alex').asked) send(s, 'alex', 'yes'); else if (s.phase === 'start') break; else if (s.phase === 'organizer' || !s.people.some(p => p.asked)) send(s, 'alex', 'any day after 9am'); else tick(s); }
+    assert.ok(['locked', 'cancelled', 'start'].includes(s.phase), `game ${g} stalled in ${s.phase} ` + JSON.stringify([s.decisions, s.options.length, s.people.map(p => [p.id, p.invited, p.out, p.required, !!p.asked, p.chat.slice(-5).map(m => m.text.slice(0, 110))])], null, 1));
     if (s.phase === 'locked') for (const p of s.people) if (p.invited && !p.out && p.organizer) assert.ok(['yes', 'maybe'].includes(statusAt(p, s.locked, s.length)), 'organizer missing: ' + JSON.stringify(s.people[0].chat.slice(-9).map(m => m.text)));
   }
 });

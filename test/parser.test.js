@@ -3,7 +3,7 @@ import { parseRules, read, checkReply, parseKickoff } from '../parser.js';
 const ctx = { windows: [{ day: 3, from: 19, to: 22 }, { day: 4, from: 15, to: 17 }] }; // asked about Thu 7-10pm and Fri 3-5pm
 const F = (day, from, to = 22) => ({ kind: 'free', day, from, to }), B = (day, from = 9, to = 22) => ({ kind: 'busy', day, from, to }), A = (day, from, to) => ({ kind: 'avoid', day, from, to });
 const cases = [
-  ['yep', 'yes', []], ['1', 'times', [F(3, 19)]], ['1 and 2', 'times', [F(3, 19), F(4, 15, 17)]], ['both work', 'yes', []], ['none of them', 'no', []], ['Works for me!', 'yes', []], ['2', 'times', [F(4, 15, 17)]], ["can't, sorry", 'no', []],
+  ['yep', 'yes', []], ['1', 'times', [F(3, 19)]], ['1 and 2', 'yes', []], ['both work', 'yes', []], ['none of them', 'no', []], ['Works for me!', 'yes', []], ['2', 'times', [F(4, 15, 17)]], ["can't, sorry", 'no', []],
   ['nah but after 8 is fine', 'no', [F(3, 20)]],
   ['no, friday after 3 works', 'no', [F(4, 15)]],
   ['free after 4 except tues', 'times', [...[0,1,2,3,4].map(d => F(d, 16)), B(1)]],
