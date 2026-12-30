@@ -4,6 +4,8 @@ A bot finds a group meeting time by text. No grid. It stops asking once no remai
 
 - `scheduler.js` pure logic: best time, whether it's settled, who to ask next
 - `parser.js` message to structured times: the Claude prompt, output checks, and a rule-based fallback
+- `calendar.js` reads real `.ics` files into busy times
+- `scenarios.js` edge cases, used by both the page and the tests
 - `engine.js` the conversation: messages in, bot texts out, plain JSON state
 - `app.js`, `index.html`, `cast.js` the simulated phones and made-up calendars
 
