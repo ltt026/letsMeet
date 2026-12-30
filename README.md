@@ -51,11 +51,21 @@ Every one of these is tested, along with [many stranger ones](EDGE_CASES.md).
 
 ## Keeping AI cheap
 
-Plain rules read most replies for free. AI is only used when they can't, with hard limits:
+Taps and simple replies never touch AI. For free-typed replies, plain rules answer only when they're sure, and AI reads the rest, with hard limits:
 
 - one AI read per person per question, then the bot asks for numbers instead
 - ten per meeting at most
 - none for small talk once a time is locked
+
+**How well it reads people**, on 105 typed replies kept aside while building:
+
+| | Share of replies | Right when it answered |
+|---|---|---|
+| Plain rules | 30% | 88% |
+| Small AI model | 70% | 93% |
+| **Together** | **100%** | **91%** |
+
+The replies were written by AI to sound like students, so treat this as a starting point until there are real ones. The AI row was run by giving a small Claude model the app's exact prompts in batches. Rerun the rules part with `node bench/replies.js held`.
 
 The demo shows a running estimate of what those calls would cost on the API.
 
