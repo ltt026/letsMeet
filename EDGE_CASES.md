@@ -1,6 +1,6 @@
 # Edge cases
 
-159 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+160 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -203,5 +203,6 @@
 ## Scale and cost
 
 - [x] 40-person group is planned quickly
+- [x] big groups get short texts, but the invite still lists everyone
 - [x] a normal plan makes no AI calls
 - [x] cost adds up correctly
