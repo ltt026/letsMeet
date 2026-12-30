@@ -164,7 +164,7 @@ function drawCalendars(note = {}) {
       try {
         const m = monday(), r = busyFromICS(await f.text(), bot.at(m, 0, 0), bot.at(m, 5, 0));
         c.events = r.busy; c.connected = true; c.real = true; fresh(); draw();
-        drawCalendars({ id: c.id, text: `Found ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} next week.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}` });
+        drawCalendars({ id: c.id, text: `Found ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} next week.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}${r.strange.length ? ` I don't know the time zone "${r.strange[0]}", so some hours may be off.` : ''}` });
       } catch { drawCalendars({ id: c.id, text: "Couldn't read that. It needs to be an .ics calendar file." }); }
     };
     pick.append(file); d.append(l, pick);

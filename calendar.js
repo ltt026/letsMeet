@@ -16,8 +16,9 @@ const toUTC = (wall, tz) => {
 };
 const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
 // Outlook writes Windows zone names.
-const WINDOWS = { 'Central Standard Time': 'America/Chicago', 'Eastern Standard Time': 'America/New_York', 'Pacific Standard Time': 'America/Los_Angeles', 'Mountain Standard Time': 'America/Denver', 'GMT Standard Time': 'Europe/London', 'W. Europe Standard Time': 'Europe/Berlin', 'Romance Standard Time': 'Europe/Paris', 'SE Asia Standard Time': 'Asia/Jakarta', 'Singapore Standard Time': 'Asia/Singapore', 'India Standard Time': 'Asia/Kolkata', 'China Standard Time': 'Asia/Shanghai', 'Tokyo Standard Time': 'Asia/Tokyo' };
-const zone = raw => { const tz = WINDOWS[raw] || (raw.match(/[A-Z][A-Za-z_]+\/[A-Za-z_/]+$/) || [raw])[0]; try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch { return local; } };
+const WINDOWS = { 'Central Standard Time': 'America/Chicago', 'Eastern Standard Time': 'America/New_York', 'Pacific Standard Time': 'America/Los_Angeles', 'Mountain Standard Time': 'America/Denver', 'GMT Standard Time': 'Europe/London', 'W. Europe Standard Time': 'Europe/Berlin', 'Romance Standard Time': 'Europe/Paris', 'SE Asia Standard Time': 'Asia/Jakarta', 'Singapore Standard Time': 'Asia/Singapore', 'India Standard Time': 'Asia/Kolkata', 'China Standard Time': 'Asia/Shanghai', 'Tokyo Standard Time': 'Asia/Tokyo', 'Korea Standard Time': 'Asia/Seoul', 'Taipei Standard Time': 'Asia/Taipei', 'W. Australia Standard Time': 'Australia/Perth', 'AUS Eastern Standard Time': 'Australia/Sydney', 'New Zealand Standard Time': 'Pacific/Auckland', 'Pakistan Standard Time': 'Asia/Karachi', 'Bangladesh Standard Time': 'Asia/Dhaka', 'Nepal Standard Time': 'Asia/Kathmandu', 'Arabian Standard Time': 'Asia/Dubai', 'Arab Standard Time': 'Asia/Riyadh', 'Turkey Standard Time': 'Europe/Istanbul', 'Israel Standard Time': 'Asia/Jerusalem', 'Egypt Standard Time': 'Africa/Cairo', 'South Africa Standard Time': 'Africa/Johannesburg', 'W. Central Africa Standard Time': 'Africa/Lagos', 'E. Africa Standard Time': 'Africa/Nairobi', 'Russian Standard Time': 'Europe/Moscow', 'GTB Standard Time': 'Europe/Bucharest', 'FLE Standard Time': 'Europe/Kiev', 'Central Europe Standard Time': 'Europe/Budapest', 'Central European Standard Time': 'Europe/Warsaw', 'Greenwich Standard Time': 'Atlantic/Reykjavik', 'E. South America Standard Time': 'America/Sao_Paulo', 'Argentina Standard Time': 'America/Buenos_Aires', 'SA Pacific Standard Time': 'America/Bogota', 'Pacific SA Standard Time': 'America/Santiago', 'Central Standard Time (Mexico)': 'America/Mexico_City', 'Atlantic Standard Time': 'America/Halifax', 'US Mountain Standard Time': 'America/Phoenix', 'Alaskan Standard Time': 'America/Anchorage', 'Hawaiian Standard Time': 'Pacific/Honolulu', UTC: 'UTC' };
+let strange = new Set(); // zones this file named that we don't know
+const zone = raw => { const tz = WINDOWS[raw] || (raw.match(/[A-Z][A-Za-z_]+\/[A-Za-z_/]+$/) || [raw])[0]; try { new Intl.DateTimeFormat('en', { timeZone: tz }); return tz; } catch { strange.add(raw); return local; } };
 
 function when(value, params, fallback) {
   const m = value.match(/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)?(Z)?)?$/);
@@ -27,6 +28,7 @@ function when(value, params, fallback) {
 const duration = v => { const m = v.match(/P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?/) || []; return ((+m[1] || 0) * 7 + (+m[2] || 0)) * DAY + (+m[3] || 0) * 36e5 + (+m[4] || 0) * 6e4; };
 
 export function busyFromICS(text, from, to) {
+  strange = new Set();
   const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
   if (!lines.some(l => l.startsWith('BEGIN:VCALENDAR'))) throw new Error('not a calendar file');
   const fallback = zone((lines.find(l => l.startsWith('X-WR-TIMEZONE:')) || '').slice(14) || local);
@@ -65,11 +67,11 @@ export function busyFromICS(text, from, to) {
       if (t < to && t + len > from && !x.skip.includes(t) && !(x.moved == null && moved.has(x.uid + t))) out.push({ start: t, end: t + len, what: x.what || 'Busy' });
     };
     if (!x.rule || x.moved != null) { add(wall); continue; }
-    const { FREQ, INTERVAL = 1, COUNT, UNTIL, BYDAY } = x.rule;
+    const { FREQ, INTERVAL = 1, COUNT, UNTIL, BYDAY, WKST = 'MO' } = x.rule;
     if (FREQ !== 'WEEKLY' && FREQ !== 'DAILY') { add(wall); unread++; continue; }
     const u = UNTIL && when(UNTIL, {}, tz), until = u ? toUTC(u.wall + (u.allDay ? DAY - 1 : 0), u.tz) : Infinity, stop = Math.min(to, until) + 2 * DAY;
     const wd = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], days = BYDAY ? BYDAY.split(',').map(d => wd.indexOf(d.slice(-2))) : null;
-    const sinceMon = d => (new Date(d).getUTCDay() + 6) % 7, weekOf = wall - sinceMon(wall) * DAY;
+    const weekOf = wall - (new Date(wall).getUTCDay() - wd.indexOf(WKST) + 7) % 7 * DAY; // every other week depends on which day a week starts
     let n = 0;
     for (let w = wall, i = 0; w <= stop && i < 40000; w += DAY, i++) {
       const hit = FREQ === 'DAILY' ? i % INTERVAL === 0 && (!days || days.includes(new Date(w).getUTCDay()))
@@ -79,5 +81,5 @@ export function busyFromICS(text, from, to) {
       add(w, until);
     }
   }
-  return { busy: out.sort((a, b) => a.start - b.start), unread };
+  return { busy: out.sort((a, b) => a.start - b.start), unread, strange: [...strange] };
 }
