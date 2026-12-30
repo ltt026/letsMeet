@@ -116,6 +116,9 @@ function draw() {
     if (q.unread) { const n = el('em', q.unread); n.setAttribute('aria-label', q.unread + ' new'); b.append(n); }
     return b;
   }));
+  const news = s.people.filter(q => q.unread);
+  $('sent').hidden = !news.length;
+  if (news.length) $('sent').textContent = `New text on ${news.map(q => q.name).join(', ')}'s phone: "${news[0].chat.at(-1).text.split('\n')[0]}"`;
   $('who').textContent = `${p.name}'s phone`;
   const seen = shown[p.id] ?? 0, lastAsk = p.asked && !p.guess ? p.chat.findLastIndex(m => m.options) : -1, lastInvite = p.chat.findLastIndex(m => m.invite);
   const items = p.chat.flatMap((m, i) => {
@@ -132,8 +135,7 @@ function draw() {
   const shut = reading.has(p.id) || (s.phase === 'start' && !p.organizer);
   $('msg').disabled = $('send').disabled = shut; $('msg').placeholder = shut ? '' : `Text as ${p.name}`;
 
-  const names = ids => ids.map(i => person(s, i).name).join(', '), list = bot.group(s);
-  const quiet = list.filter(q => q.asked && !q.organizer).map(q => q.name);
+  const quiet = bot.group(s).filter(q => q.asked && !q.organizer).map(q => q.name);
   let head = 'No plan yet', line = "Waiting for Alex's first text.", at = null;
   if (s.phase === 'organizer') line = "Waiting for Alex's times. Nobody else has been texted.";
   else if (s.phase === 'cancelled') { head = 'Cancelled'; line = 'Everyone who was texted has been told.'; }

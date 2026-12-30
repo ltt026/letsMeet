@@ -1,6 +1,6 @@
 # Edge cases
 
-142 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+159 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -124,6 +124,26 @@
 - [x] someone flips yes, no, yes after it locks
 - [x] person marked busy says they can come before it locks
 - [x] needed person drops out, then takes it back before the organizer decides
+
+## An optional person can come after all
+
+- [x] after it locks, everyone going is told: "im coming"
+- [x] after it locks, everyone going is told: "ill be there"
+- [x] after it locks, everyone going is told: "count me in"
+- [x] after it locks, everyone going is told: "im in"
+- [x] after it locks, everyone going is told: "i can come last minute"
+- [x] after it locks, everyone going is told: "nvm im free"
+- [x] after it locks, everyone going is told: "hey can i still come"
+- [x] after it locks, everyone going is told: "my shift got cancelled i can come"
+- [x] after it locks, everyone going is told: "im free thursday now"
+- [x] after it locks, everyone going is told: "thursday works now"
+- [x] after it locks, everyone going is told: "free all week now"
+- [x] after it locks, everyone going is told: "i can make it at 7"
+- [x] "omw" from someone not counted yet adds them too
+- [x] before it locks, people who already answered are told
+- [x] two optional people join late, one after the other
+- [x] not mistaken for a yes: "i can come if my shift ends early"
+- [x] not mistaken for a yes: "i don't think i can make it"
 
 ## Changes to the meeting
 

@@ -1,5 +1,5 @@
 // Writes EDGE_CASES.md from the test names, so the list can't drift from what's tested.
-import { spec } from 'node:test/reporters'; import { run } from 'node:test'; import { writeFileSync } from 'node:fs';
+import { run } from 'node:test'; import { writeFileSync } from 'node:fs';
 const groups = {}; let n = 0, bad = 0;
 for await (const { type, data } of run({ files: [new URL('test/edge.test.js', import.meta.url).pathname] })) {
   if (type === 'test:start' && data.nesting === 0) groups.now = data.name.includes('edge.test') ? groups.now : data.name;
