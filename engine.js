@@ -255,7 +255,7 @@ export function kickoff(s, text) {
   k.invited = k.invited.filter(n => !gone.includes(n));
   if (!k.invited.length) { s.phase = 'start'; return tell(org, `${list(gone)} asked me not to text them, so you'll have to ask yourself.`); }
   const must = k.invited.filter(n => !k.optional.includes(n));
-  tell(org, `On it. ${k.title}, ${len}${k.stated ? '' : ' (my guess)'}, next week.${must.length ? ` Need ${some(must)}.` : ''}${k.optional.length ? ` ${list(k.optional)} if possible.` : ''}${gone.length ? ` ${list(gone)} asked me not to text them, so I left them off.` : ''}${k.unknown.length ? ` I don't have a number for ${list(k.unknown)}, so they're not on it.` : ''}${k.otherWeek ? ' I can only plan next week, Mon to Fri, for now.' : ''}${k.repeats ? " I can't do repeats yet, so I'll find the first one." : ''}`);
+  tell(org, `On it. ${k.title}, ${len}${k.stated ? '' : ' (my guess)'}, next week.${must.length ? ` Need ${some(must)}.` : ''}${k.optional.length ? ` ${list(k.optional)} if possible.` : ''}${gone.length ? ` ${list(gone)} asked me not to text them, so I left them off.` : ''}${k.unknown.length ? ` I don't have a number for ${list(k.unknown)}, so they're not on it.` : ''}${k.surprise.length ? ` I left ${list(k.surprise)} off, since it sounds like a surprise.` : ''}${k.otherWeek ? ' I can only plan next week, Mon to Fri, for now.' : ''}${k.repeats ? " I can't do repeats yet, so I'll find the first one." : ''}`);
   advance(s);
 }
 
@@ -326,14 +326,15 @@ export function reply(s, id, r) {
   // Naming what works means the rest doesn't. Naming what doesn't means the rest does.
   const free = times.some(t => t.kind === 'free'), busy = times.some(t => t.kind === 'busy');
   const rest = free ? 'busy' : intent === 'no' && !busy ? 'busy' : 'free';
-  if (s.locked === null ? p.asked : !times.length) for (const w of asked) p.said.push({ kind: rest, firm: true, start: w.start, end: w.end });
+  // Rounded up to a whole half hour, so a yes to a 45-minute meeting covers all of it.
+  if (s.locked === null ? p.asked : !times.length) for (const w of asked) p.said.push({ kind: rest, firm: true, start: w.start, end: w.start + Math.ceil((w.end - w.start) / BLOCK) * BLOCK });
   for (const t of times) p.said.push({ kind: t.kind, start: at(s.monday, t.day, t.from), end: at(s.monday, t.day, t.to), firm: t.to - t.from <= 4 });
   p.asked = null;
 
   if (s.locked !== null) {
     // Saying "I'm free Thursday" about a set time beats whatever the calendar says.
     const end = s.locked + s.length, about = p.said.slice(-times.length || p.said.length).findLast(x => x.start < end && x.end > s.locked);
-    if (times.length && about?.kind === 'free' && about.start <= s.locked && about.end >= end) about.firm = true;
+    if (times.length && about?.kind === 'free' && about.start <= s.locked && about.end >= end) p.said.push({ kind: 'free', firm: true, start: s.locked, end: s.locked + Math.ceil(s.length / BLOCK) * BLOCK });
     return afterLock(s, p, before);
   }
   const ack = works(s, p, asked, times);

@@ -122,6 +122,19 @@ describe('An optional person can come after all', () => {
   test('two optional people join late, one after the other', () => { const s = go('1 hr project meeting next week w/ Maya, and Leo if he can, and Sam if he can', c => c.map(p => p.id === 'leo' ? { ...p, events: c[3].events } : p)); send(s, 'alex', 'yes'); send(s, 'maya', 'yes'); for (let i = 0; i < 3 && s.locked === null; i++) bot.tick(s); send(s, 'leo', 'im coming'); send(s, 'sam', 'im coming'); assert.match(last(s, 'maya'), /Sam can make it too.*Leo and Sam/); });
   for (const w of ["i can come if my shift ends early", "i don't think i can make it"]) test(`not mistaken for a yes: "${w}"`, () => assert.notEqual(read(w, ctx).sure && read(w, ctx).reply.intent, 'yes'));
 });
+describe('Awkward minutes', () => {
+  test('"until 9:15" never books past 9:15', () => { const s = go('1 hr meeting thurs after 8 with Maya'); send(s, 'alex', 'yes'); bot.reply(s, 'maya', { intent: 'times', times: [F(3, 20, 21.25)] }); assert.equal(label(s.locked), 'Thu 8pm'); assert.equal(statusAt(person(s, 'maya'), bot.at(mon, 3, 21), 18e5), 'no'); });
+  test('a 45-minute meeting locks and can be left and rejoined', () => { const s = go('45 min meeting with Maya, Leo, and Sam if he can'); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.equal(label(s.locked), 'Thu 7pm'); send(s, 'sam', 'im coming'); assert.match(last(s, 'maya'), /Sam can make it too/); send(s, 'sam', "can't make it anymore"); assert.match(last(s, 'maya'), /can't make it anymore/); });
+  test('50-minute length is kept, not rounded to an hour', () => assert.equal(minutesIn('50 min'), 50));
+});
+describe('Starting a plan, read honestly', () => {
+  const K = t => parseKickoff(t, ['Maya', 'Leo', 'Sam']);
+  test('"not Wednesday" does not plan Wednesday', () => assert.deepEqual([...new Set(K('1 hr call with Maya, dont do wednesday').limits.map(l => l.day))], [0, 1, 3, 4]));
+  test('the person a surprise is for is never texted', () => { const s = go("1 hr with Leo and Sam to plan maya's bday, its a surprise so she cannot know"); assert.equal(person(s, 'maya').invited, false); assert.match(all(s, 'alex')[0], /left Maya off/); });
+  test('lowercase stranger in a list is flagged', () => assert.deepEqual(K('1 hr w maya leo and ethan').unknown, ['Ethan']));
+  test('"X told me" does not invite X', () => assert.deepEqual(K('leo told me sam is free, find us an hour').invited, ['Sam']));
+  test('corrected length wins', () => assert.equal(K('study w leo, 1 hr... wait make it 2').mins, 120));
+});
 describe('Changes to the meeting', () => {
   test('organizer cancels before anyone was texted', () => { const s = go(); send(s, 'alex', 'nvm'); assert.equal(s.phase, 'cancelled'); assert.equal(all(s, 'maya').length, 0); });
   test('organizer cancels after it locks', () => { const s = locked(); send(s, 'alex', 'cancel it'); assert.match(last(s, 'maya'), /is off/); });
