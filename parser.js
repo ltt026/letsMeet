@@ -172,8 +172,9 @@ export function parseRules(text, { windows }) {
     }
     const until = kind === 'busy' && /\b(until|til|till)\b/.test(c) && from === DAY_START;
     const only2 = kind === 'free' && /\bonly\b/.test(c);
+    // "only Friday" rules out every other day, not just the rest of Friday.
+    if (only2) times.unshift(...(daysIn(c).length ? ALL : days).map(d => ({ kind: 'busy', day: d, from: DAY_START, to: DAY_END })));
     for (const d of days) {
-      if (only2) times.push({ kind: 'busy', day: d, from: DAY_START, to: DAY_END });
       times.push({ kind, day: d, from, to });
       if (until) times.push({ kind: 'free', day: d, from: to, to: DAY_END });
     }

@@ -1,5 +1,6 @@
+// The simulated phones. All the decisions are made in engine.js; this file only draws them and passes texts along.
 import { makeCast } from './cast.js';
-import { busyFromICS } from './calendar.js';
+import { busyFromICS, mergeBusy } from './calendar.js';
 import { SCENARIOS, FIRST } from './scenarios.js';
 import { buildPrompt, checkReply } from './parser.js';
 import * as cost from './cost.js';
@@ -9,58 +10,66 @@ const { person, label, spanLabel } = bot;
 
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-const btn = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
+// key: lets focus return to the same control after a redraw
+const btn = (text, fn, cls, key) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; b.dataset.k = key ?? text; return b; };
 const monday = () => bot.nextMonday(Date.now());
-let cast = makeCast(monday()), s, who = 'alex', shown = {}, off = new Set(), sample = null, downloads = null, lastReader = '', spent = cost.NONE;
-try { spent = { ...cost.NONE, ...JSON.parse(localStorage.getItem('ai-spent') || '{}') }; } catch {}
+const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+
+let cast = makeCast(monday()), s, who = 'alex', sample = null, downloads = null, lastReader = '', spent = { ...cost.NONE, ...store('ai-spent') };
+let drafts = {}, off = {}, drawn = {}, notes = {}; // per person: unsent text, times switched off; what's on screen; import results
 const reading = new Set();
 
-function fresh(c = cast) { s = bot.newState(c, monday()); who = 'alex'; shown = {}; off = new Set(); reading.clear(); lastReader = ''; $('msg').value = FIRST; }
+function fresh(people = cast) {
+  s = bot.newState(people, monday()); who = 'alex'; drafts = { alex: FIRST }; off = {}; drawn = {}; reading.clear(); lastReader = '';
+}
+const show = id => { drafts[who] = $('msg').value; who = id; $('msg').value = drafts[id] ?? ''; draw(); };
+const isIn = p => s.locked !== null && p.invited && !p.out && ['yes', 'maybe'].includes(statusAt(p, s.locked, s.length));
 
+// ---- reading and sending ----
 async function understand(text, p, run) {
   const { reply, ai } = bot.understand(run, p, text);
-  if (!ai) { lastReader = reply.numbers ? 'Last reply: unclear again, so the bot asked for numbers instead of paying for more AI.' : 'Last reply: read by plain rules, no AI.'; return reply; }
-  if (sample) {
-    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
-    try {
-      const prompt = buildPrompt(text, { ...bot.context(run, p), history: p.chat.slice(0, -1) }), raw = await sample.json(prompt, { modelTier: 'quick', signal: stop.signal });
-      bot.usedAI(run, p); // counted even if the answer is unusable, because the API would bill it
-      spent = cost.plus(spent, cost.usage(prompt, JSON.stringify(raw) ?? ''));
-      try { localStorage.setItem('ai-spent', JSON.stringify(spent)); } catch {}
-      const r = checkReply(raw);
-      lastReader = 'Last reply: the rules were not sure, so Claude read it.'; return r;
-    } catch (e) { if (e?.code === 'not_granted') sample = null; } finally { clearTimeout(timer); }
-  }
-  lastReader = 'Last reply: needed AI, but Claude was not available here, so this is the rules\' best guess.';
-  return reply;
+  if (!ai) return [reply, reply.numbers ? 'Last reply: unclear again, so the bot asked for numbers instead of paying for more AI.' : 'Last reply: read by plain rules, no AI.'];
+  if (!sample) return [reply, "Last reply: needed AI, but Claude isn't available here, so this is the rules' best guess."];
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000), prompt = buildPrompt(text, { ...bot.context(run, p), history: p.chat.slice(0, -1) });
+  let raw;
+  try { raw = await sample.json(prompt, { modelTier: 'quick', signal: stop.signal }); }
+  catch (e) { if (e?.code === 'not_granted') sample = null; return [reply, "Last reply: Claude couldn't be reached, so this is the rules' best guess."]; }
+  finally { clearTimeout(timer); }
+  bot.usedAI(run, p); // counted even if the answer is unusable, because the API would bill it
+  spent = cost.plus(spent, cost.usage(prompt, JSON.stringify(raw) ?? '')); store('ai-spent', spent);
+  try { return [checkReply(raw), "Last reply: the rules weren't sure, so Claude read it."]; }
+  catch { return [reply, "Last reply: Claude's answer wasn't usable, so this is the rules' best guess."]; }
 }
 
 async function send(text, ready) {
   text = text.trim(); const id = who, run = s, p = person(s, id);
   if (!text || reading.has(id)) return;
-  $('msg').value = ''; off = new Set();
-  if (ready) bot.addMine(s, id, text);
-  else if (bot.route(s, id, text) === 'done') return draw();
+  $('msg').value = drafts[id] = ''; delete off[id];
+  if (ready) { bot.addMine(s, id, text); lastReader = 'Last reply: tapped, nothing to read.'; bot.reply(s, id, ready); return draw(); }
+  if (bot.route(s, id, text) === 'done') { lastReader = 'Last text: a command, no AI.'; return draw(); }
   reading.add(id); draw();
-  const r = ready || await understand(text, p, run);
+  const [r, note] = await understand(text, p, run);
   if (run !== s) return; // started over while reading
-  reading.delete(id); bot.reply(s, id, r); draw();
+  lastReader = note; reading.delete(id); bot.reply(s, id, r); draw();
 }
 
 function load(c) {
-  const people = c.off ? cast.map(p => ({ ...p, connected: false })) : cast;
-  fresh(people); bot.route(s, 'alex', c.first || FIRST);
+  // Edge cases always use the sample calendars, or they'd stop matching their names.
+  fresh(makeCast(monday()).map(p => ({ ...p, connected: !c.off })));
+  bot.route(s, 'alex', c.first || FIRST);
   for (const x of c.steps) {
     if (x === 'skip') bot.tick(s);
     else if (bot.route(s, ...x) === 'read') bot.reply(s, x[0], bot.understand(s, person(s, x[0]), x[1]).reply);
   }
   for (const p of s.people) p.unread = 0;
-  who = c.see; $('msg').value = ''; draw();
+  drafts = {}; who = c.see; $('msg').value = ''; draw();
+  if (innerWidth <= 960) $('people').scrollIntoView({ block: 'start' });
 }
 
+// ---- what each part of the screen says ----
 function status(p) {
-  if (s.phase === 'start') return p.organizer ? 'Organizer' : 'No texts yet';
   if (p.stopped) return 'Opted out';
+  if (s.phase === 'start') return p.organizer ? 'Organizer' : 'No texts yet';
   if (!p.invited) return 'Not in it';
   if (p.out) return "Can't come";
   if (s.phase === 'cancelled') return 'Cancelled';
@@ -69,126 +78,152 @@ function status(p) {
   if (p.asked) return p.guess ? 'Clarifying' : p.nudged ? 'Nudged' : 'Asked';
   return p.questions ? 'Answered' : s.phase === 'organizer' ? 'Waits for Alex' : 'Not needed yet';
 }
-
 function chips(p) {
-  if (s.phase === 'start' || s.phase === 'cancelled' || p.stopped || reading.has(p.id)) return [];
+  if (p.stopped) return ['START'];
+  if (s.phase === 'start' || s.phase === 'cancelled' || s.phase === 'done' || reading.has(p.id)) return [];
   const q = p.organizer && bot.question(s);
   if (q) return q.text.slice(1);
   if (!p.invited) return ['can i come'];
   if (p.out) return ['actually i can make it'];
-  if (s.locked !== null) return statusAt(p, s.locked, s.length) === 'yes' ? ["can't make it anymore"] : ['actually i can make it'];
   if (p.guess) return ['yes', 'no'];
+  if (s.locked !== null) return isIn(p) ? ["can't make it anymore"] : p.asked ? ['yes', 'no'] : ['actually i can make it'];
   const c = [];
   if (p.organizer && bot.canLock(s)) c.push('lock it in now');
   if (p.asked) { const h = bot.toHours(p.asked[0]).from; if (h < 20) c.push(`nah but after ${(Math.floor(h) + 1) % 12 || 12} is fine`); }
   if (p.asked && !p.organizer) c.push("i can't come at all", "i'm not supposed to be in this");
   return c;
 }
+function headline() {
+  const quiet = bot.group(s).filter(q => q.asked && !q.organizer).map(q => q.name), decide = s.decisions.length > 0;
+  if (s.phase === 'start') return ['No plan yet', "Waiting for Alex's first text."];
+  if (s.phase === 'cancelled') return ['Cancelled', 'Everyone who was texted has been told.'];
+  if (s.phase === 'done') return ['All done', 'The meeting has happened.'];
+  if (s.phase === 'organizer') return ['No plan yet', `Waiting for Alex's times.${s.people.some(p => !p.organizer && p.heard) ? '' : ' Nobody else has been texted.'}`];
+  if (s.locked !== null) return [label(s.locked), decide ? 'Locked, but Alex has something to decide.' : `Locked in after ${s.texts} texts from the group.`, s.locked];
+  if (s.phase === 'stuck') return [label(s.near), "Closest option. It doesn't work for everyone needed.", s.near];
+  const { start } = bot.plan(s);
+  return [start === null ? 'No plan yet' : label(start), `In front so far. ${decide ? 'Alex has something to decide.' : quiet.length ? `Waiting on ${quiet.join(', ')}.` : ''}`, start];
+}
+const nothingYet = p => s.phase === 'start' ? (p.organizer ? 'Send the text below to start.' : `${p.name} hasn't been texted yet. Start from Alex's phone.`)
+  : !p.invited ? `${p.name} isn't on this one, but can still text the bot.` : s.phase === 'organizer' ? `Nothing yet. ${p.name} gets a text once Alex is done.` : `The bot hasn't texted ${p.name}, because no answer could change the plan.`;
 
-// The list of open times, all on by default: turn off what's wrong, send once.
+// The open times, all on by default: turn off what's wrong, send once.
 function picker(p) {
-  const box = el('div', null, 'pick'), w = p.asked;
-  w.forEach((x, i) => { const b = btn(spanLabel(x), () => { off.has(i) ? off.delete(i) : off.add(i); draw(); }); b.setAttribute('aria-pressed', !off.has(i)); box.append(b); });
-  const on = w.filter((_, i) => !off.has(i)), all = on.length === w.length;
+  const box = el('div', null, 'pick extra'), w = p.asked, no = off[p.id] ??= new Set();
+  w.forEach((x, i) => { const b = btn(spanLabel(x), () => { no.has(i) ? no.delete(i) : no.add(i); draw(); }, '', 'time' + i); b.setAttribute('aria-pressed', !no.has(i)); box.append(b); });
+  const on = w.filter((_, i) => !no.has(i)), all = on.length === w.length;
   const text = all ? (w.length > 1 ? 'All of those work' : 'That works') : on.length ? on.map(spanLabel).join(', ') + (on.length > 1 ? ' work' : ' works') : 'None of those work';
-  box.append(btn(all ? (p.organizer ? 'All good, text the others' : 'All good') : on.length ? `Send ${on.length} that work${on.length > 1 ? '' : 's'}` : 'None work',
-    () => { lastReader = 'Last reply: tapped, nothing to read.'; send(text, all ? { intent: 'yes', times: [] } : on.length ? { intent: 'times', times: on.map(x => ({ kind: 'free', ...bot.toHours(x) })) } : { intent: 'no', times: [] }); }, 'go'));
+  const r = all ? { intent: 'yes', times: [] } : on.length ? { intent: 'times', times: on.map(x => ({ kind: 'free', ...bot.toHours(x) })) } : { intent: 'no', times: [] };
+  box.append(btn(all ? (p.organizer ? 'All good, text the others' : 'All good') : on.length ? `Send ${on.length} that work${on.length > 1 ? '' : 's'}` : 'None work', () => send(text, r), 'go', 'go'));
   return box;
 }
-
 function inviteButton(p) {
-  const off = s.phase === 'cancelled', stale = p.savedSeq !== null && p.savedSeq !== s.seq;
-  const name = !downloads ? 'Copy invite details' : off ? 'Remove from calendar' : p.savedSeq === null ? 'Add to calendar' : stale ? 'Update calendar' : 'Saved';
+  const gone = !isIn(p), name = !downloads ? 'Copy invite details' : gone ? 'Remove from calendar' : p.savedSeq === null ? 'Add to calendar' : p.savedSeq !== s.seq ? 'Update calendar' : 'Saved';
   const b = btn(name, async () => {
     try {
-      if (downloads) { await downloads.save({ filename: 'invite.ics', data: bot.invite(s) }); p.savedSeq = s.seq; b.textContent = 'Saved'; }
-      else { await navigator.clipboard.writeText(`${s.title}, ${new Date(s.locked ?? s.dead).toLocaleString([], { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${off ? ' (cancelled)' : ''}`); b.textContent = 'Copied'; }
+      if (downloads) { await downloads.save({ filename: 'invite.ics', data: bot.invite(s, p) }); p.savedSeq = s.seq; b.textContent = 'Saved'; return; }
+      const start = new Date(s.locked ?? s.dead), t = d => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      await navigator.clipboard.writeText([s.title + (gone ? ' (cancelled)' : ''), `${start.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}, ${t(start)} to ${t(new Date(+start + s.length))}`, s.place, gone ? '' : `With ${bot.group(s).filter(isIn).map(q => q.name).join(', ')}`].filter(Boolean).join('\n'));
+      b.textContent = 'Copied';
     } catch { b.textContent = 'Not saved. Try again'; }
-  }, 'inv');
+  }, 'inv extra', 'invite');
   return b;
 }
 
+// ---- drawing ----
+function drawChat(p) {
+  const box = $('chat'), moved = drawn.id !== p.id || drawn.run !== s, seen = moved ? 0 : drawn.count;
+  if (moved) box.replaceChildren(); else box.querySelectorAll('.extra').forEach(e => e.remove());
+  const ask = p.asked && !p.guess && !reading.has(p.id) ? p.chat.findLastIndex(m => m.options) : -1;
+  const inv = isIn(p) || (p.savedSeq !== null && (s.locked ?? s.dead) != null) ? p.chat.findLastIndex(m => m.invite) : -1;
+  // Messages already on screen stay put, so screen readers only hear what's new.
+  p.chat.forEach((m, i) => {
+    const text = i === ask ? m.intro || m.text : m.text;
+    let e = box.querySelector(`[data-i="${i}"]`);
+    if (!e) { e = el('p', text, (m.from === 'me' ? 'me' : '') + (moved ? '' : ' new')); e.dataset.i = i; box.append(e); } else if (e.textContent !== text) e.textContent = text;
+    if (i === ask) e.after(picker(p)); else if (i === inv) e.after(inviteButton(p));
+  });
+  if (reading.has(p.id)) box.append(el('p', '...', 'dots extra'));
+  if (!p.chat.length) box.append(el('div', nothingYet(p), 'none extra'));
+  return () => { if (moved || p.chat.length !== seen || reading.has(p.id)) box.scrollTop = 1e6; drawn = { id: p.id, run: s, count: p.chat.length }; };
+}
 function draw() {
-  const p = person(s, who); p.unread = 0;
+  const p = person(s, who), focus = document.activeElement?.dataset?.k, inPhone = document.activeElement?.closest?.('.phone');
+  p.unread = 0;
   $('people').replaceChildren(...s.people.map(q => {
-    const b = btn(null, () => { who = q.id; off = new Set(); $('msg').value = s.phase === 'start' && q.organizer ? FIRST : ''; draw(); });
+    const b = btn(null, () => show(q.id), '', 'who-' + q.id);
     b.setAttribute('aria-pressed', q.id === who); b.append(el('i', q.name[0]), el('b', q.name), el('small', status(q)));
     if (q.unread) { const n = el('em', q.unread); n.setAttribute('aria-label', q.unread + ' new'); b.append(n); }
     return b;
   }));
-  const news = s.people.filter(q => q.unread);
-  $('sent').hidden = !news.length;
-  if (news.length) $('sent').textContent = `New text on ${news.map(q => q.name).join(', ')}'s phone: "${news[0].chat.at(-1).text.split('\n')[0]}"`;
   $('who').textContent = `${p.name}'s phone`;
-  const seen = shown[p.id] ?? 0, lastAsk = p.asked && !p.guess ? p.chat.findLastIndex(m => m.options) : -1, lastInvite = p.chat.findLastIndex(m => m.invite);
-  const items = p.chat.flatMap((m, i) => {
-    const e = el('p', i === lastAsk ? m.intro || m.text : m.text, (m.from === 'me' ? 'me' : '') + (i >= seen ? ' new' : ''));
-    return i === lastAsk && !reading.has(p.id) ? [e, picker(p)] : i === lastInvite && (s.locked !== null ? ['yes', 'maybe'].includes(statusAt(p, s.locked, s.length)) : s.phase === 'cancelled' && p.savedSeq !== null) ? [e, inviteButton(p)] : [e];
-  });
-  shown[p.id] = p.chat.length;
-  if (reading.has(p.id)) items.push(el('p', '...', 'dots'));
-  if (!items.length) items.push(el('div', s.phase === 'start' ? (p.organizer ? 'Send the text below to start.' : `${p.name} hasn't been texted yet. Start from Alex's phone.`)
-    : s.phase === 'organizer' ? `Nothing yet. ${p.name} gets a text once Alex is done.` : p.invited ? `The bot hasn't texted ${p.name}, because no answer could change the plan.` : `${p.name} isn't on this one, but can still text the bot.`, 'none'));
-  $('chat').replaceChildren(...items);
+  const news = s.people.filter(q => q.unread), names = news.map(q => q.name);
+  $('sent').hidden = !news.length;
+  $('sent').textContent = news.length === 1 ? `New text on ${names[0]}'s phone: "${news[0].chat.at(-1).text.split('\n')[0]}"` : `New texts for ${names.slice(0, -1).join(', ')} and ${names.at(-1)}.`;
+  const settle = drawChat(p);
   $('chips').replaceChildren(...chips(p).map(t => btn(t, () => send(t))));
-  $('chat').scrollTop = 1e6;
-  const shut = reading.has(p.id) || (s.phase === 'start' && !p.organizer);
-  $('msg').disabled = $('send').disabled = shut; $('msg').placeholder = shut ? '' : `Text as ${p.name}`;
+  settle();
+  const shut = s.phase === 'start' && !p.organizer;
+  $('msg').disabled = shut; $('msg').readOnly = reading.has(p.id); $('send').disabled = shut || reading.has(p.id); $('msg').placeholder = shut ? '' : `Text as ${p.name}`;
 
-  const quiet = bot.group(s).filter(q => q.asked && !q.organizer).map(q => q.name);
-  let head = 'No plan yet', line = "Waiting for Alex's first text.", at = null;
-  if (s.phase === 'organizer') line = "Waiting for Alex's times. Nobody else has been texted.";
-  else if (s.phase === 'cancelled') { head = 'Cancelled'; line = 'Everyone who was texted has been told.'; }
-  else if (s.locked !== null) { at = s.locked; head = label(at); line = s.decisions.length ? 'Locked, but Alex has something to decide.' : `Locked in after ${s.texts} texts from the group.`; }
-  else if (s.phase === 'stuck') { at = s.near; head = label(at); line = "Closest option. It doesn't work for everyone needed."; }
-  else if (s.phase === 'asking') { const d = bot.plan(s); at = d.start; if (at !== null) head = label(at); line = `In front so far. ${s.decisions.length ? 'Alex has something to decide.' : quiet.length ? `Waiting on ${quiet.join(', ')}.` : ''}`; }
+  const [head, line, start] = headline(), words = { yes: 'said yes', maybe: 'can, would rather not', no: 'not free', unknown: 'no answer yet' };
   $('time').textContent = head; $('state').textContent = line;
-  const words = { yes: 'said yes', maybe: 'can, would rather not', no: 'not free', unknown: 'no answer yet' };
-  $('know').replaceChildren(...(at === null ? [] : s.people.filter(q => q.invited)).map(q => { const li = el('li'); li.append(el('span', q.name + (q.required ? '' : ' (optional)')), el('span', q.out ? "can't come" : words[statusAt(q, at, s.length)])); return li; }));
-  $('skip').disabled = !['organizer', 'asking', 'stuck'].includes(s.phase) && !s.decisions.length;
+  $('know').replaceChildren(...(start == null ? [] : s.people.filter(q => q.invited)).map(q => { const li = el('li'); li.append(el('span', q.name + (q.required ? '' : ' (optional)')), el('span', q.out ? "can't come" : words[statusAt(q, start, s.length)])); return li; }));
+  $('skip').disabled = reading.size > 0 || (!['organizer', 'asking', 'stuck'].includes(s.phase) && !s.decisions.length);
   $('cost').textContent = cost.money(cost.dollars(spent));
-  $('calls').textContent = `${spent.calls} AI ${spent.calls === 1 ? 'call' : 'calls'} so far in this browser, ${s.ai} for this meeting (${s.texts} texts). Estimate at ${cost.RATE.model} API prices.${spent.calls ? ` 1,000 calls like these: about ${cost.money(cost.dollars(spent) / spent.calls * 1000)}.` : ''}`;
+  $('calls').textContent = `${spent.calls} AI ${spent.calls === 1 ? 'call' : 'calls'} counted in this browser. Estimate at ${cost.RATE.model} API prices.${spent.calls ? ` 1,000 calls like these: about ${cost.money(cost.dollars(spent) / spent.calls * 1000)}.` : ''}`;
   $('reader').textContent = lastReader || "AI is only used when plain rules can't read a text, at most once per question.";
-  drawCalendars();
+  if ($('caldet').open) drawCalendars();
+  if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || (inPhone ? $('msg') : null))?.focus({ preventScroll: true });
 }
 
-function drawCalendars(note = {}) {
-  if (!$('caldet').open && !note.id) return;
+// ---- calendars: several per person, each on or off ----
+const span = e => new Date(e.start).toDateString() === new Date(e.end - 1).toDateString() ? spanLabel(e) : `${label(e.start)} to ${label(e.end)}`;
+function recount(c) { c.events = mergeBusy(c.calendars); c.connected = c.calendars.some(k => k.on); $('msg').value = FIRST; fresh(); draw(); }
+async function addFiles(c, files) {
+  const m = monday(), said = [];
+  for (const f of files) {
+    try {
+      const r = busyFromICS(await f.text(), bot.at(m, 0, 0), bot.at(m, 5, 0)), name = r.title || f.name.replace(/\.ics$/i, ''), entry = { name, on: true, events: r.busy };
+      c.calendars = c.calendars.filter(k => k.name !== 'Sample'); // their own calendars replace the made-up one
+      const same = c.calendars.findIndex(k => k.name === name); // importing the same calendar again refreshes it
+      same < 0 ? c.calendars.push(entry) : c.calendars[same] = entry;
+      said.push(`${name}: ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} next week.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}${r.strange.length ? ` I don't know the time zone "${r.strange[0]}", so some hours may be off.` : ''}`);
+    } catch { said.push(`Couldn't read ${f.name}. It needs to be an .ics calendar file.`); }
+  }
+  notes = { [c.id]: said.join(' ') }; recount(c);
+}
+function drawCalendars() {
   $('cals').replaceChildren(...cast.map(c => {
-    const d = el('div', null, 'cal'), l = el('label'), box = el('input'), pick = el('label', 'Import .ics', 'file'), file = el('input');
-    box.type = 'checkbox'; box.checked = c.connected; box.id = 'on-' + c.id; box.onchange = () => { c.connected = box.checked; fresh(); draw(); };
-    l.append(box, ` ${c.name}'s calendar${c.real ? ' (yours)' : ''}`);
-    file.type = 'file'; file.accept = '.ics,text/calendar'; file.id = 'ics-' + c.id;
-    file.onchange = async () => {
-      const f = file.files[0]; if (!f) return;
-      try {
-        const m = monday(), r = busyFromICS(await f.text(), bot.at(m, 0, 0), bot.at(m, 5, 0));
-        c.events = r.busy; c.connected = true; c.real = true; fresh(); draw();
-        drawCalendars({ id: c.id, text: `Found ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} next week.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}${r.strange.length ? ` I don't know the time zone "${r.strange[0]}", so some hours may be off.` : ''}` });
-      } catch { drawCalendars({ id: c.id, text: "Couldn't read that. It needs to be an .ics calendar file." }); }
-    };
-    pick.append(file); d.append(l, pick);
-    if (note.id === c.id) d.append(el('p', note.text));
-    const u = el('ul'); u.append(...c.events.map(e => el('li', `${spanLabel(e)} ${e.what}`))); if (c.connected) d.append(u);
+    const d = el('div', null, 'cal'), used = person(s, c.id);
+    d.append(el('b', c.name));
+    c.calendars.forEach((k, i) => { const l = el('label'), box = el('input'); box.type = 'checkbox'; box.checked = k.on; box.dataset.k = `cal-${c.id}-${i}`; box.onchange = () => { k.on = box.checked; notes = {}; recount(c); }; l.append(box, ' ' + (k.name === 'Sample' ? 'Sample calendar' : k.name)); d.append(l); });
+    const pick = el('label', 'Add .ics files', 'file'), file = el('input');
+    file.type = 'file'; file.multiple = true; file.accept = '.ics,text/calendar'; file.id = 'ics-' + c.id; file.dataset.k = file.id; file.setAttribute('aria-label', `Add calendar files for ${c.name}`);
+    file.onchange = () => file.files.length && addFiles(c, [...file.files]);
+    pick.append(file); d.append(pick);
+    const say = el('p', notes[c.id] ?? ''); say.setAttribute('role', 'status'); d.append(say);
+    if (used.connected) { const u = el('ul'); u.append(...used.calendar.map(e => el('li', `${span(e)} ${e.what}`))); d.append(u); }
+    else d.append(el('p', "The bot can't see a calendar for this plan."));
     return d;
   }));
 }
 
-$('caldet').ontoggle = () => drawCalendars();
+$('caldet').ontoggle = () => $('caldet').open && drawCalendars();
 $('cases').append(...SCENARIOS.map((c, i) => { const o = el('option', c.name); o.value = i; return o; }));
-$('cases').onchange = e => { if (e.target.value !== '') load(SCENARIOS[e.target.value]); e.target.value = ''; };
+$('load').onclick = () => load(SCENARIOS[$('cases').value]);
 $('skip').onclick = () => { bot.tick(s); draw(); };
 $('f').onsubmit = e => { e.preventDefault(); send($('msg').value); };
-$('zero').onclick = () => { spent = cost.NONE; try { localStorage.removeItem('ai-spent'); } catch {} draw(); };
-$('reset').onclick = () => { fresh(); draw(); };
+$('zero').onclick = () => { spent = cost.NONE; store('ai-spent', spent); draw(); };
+$('reset').onclick = () => { fresh(); $('msg').value = FIRST; draw(); };
 
 function start(saved) {
-  if (saved?.v === 3) { cast = saved.cast; fresh(); s = saved.s; who = saved.who; $('msg').value = saved.draft || ''; for (const p of s.people) shown[p.id] = p.chat.length; }
-  else fresh();
+  fresh(); $('msg').value = FIRST;
+  if (saved?.v === 4) { ({ cast, s, who, drafts } = saved); $('msg').value = drafts[who] ?? ''; }
   draw();
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ v: 3, s, cast, who, draft: $('msg').value }));
+hot?.snapshot?.(() => ({ v: 4, s, cast, who, drafts: { ...drafts, [who]: $('msg').value } }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 window.claude?.use?.('sample').then(x => { sample = x; });
 window.claude?.use?.('downloads').then(x => { downloads = x; draw(); });

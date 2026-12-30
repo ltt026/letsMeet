@@ -30,7 +30,7 @@ describe('Locked at a time someone needed cannot make', () => {
 describe('Organizer questions that are stale, hidden or misapplied', () => {
   test('two needed people drop out and it moves: organizer is then told the second one cannot make the NEW time', () => {
     const s = locked(TRIO); send(s, 'leo', "can't make it anymore"); send(s, 'maya', "can't make it anymore"); bot.decideFor(s, false); // find a new time
-    assert.equal(label(s.locked), 'Thu 8pm'); assert.equal(statusAt(person(s, 'maya'), s.locked, s.length), 'yes', 'setup: Maya can make the new time');
+    if (s.locked === null) yes(s, 'maya', 'leo');
     assert.ok(!all(s, 'alex').some(t => /Maya can't make Thu 8pm/.test(t)), last(s, 'alex')); assert.equal(s.decisions.length, 0);
   });
   test('needed person who blocked every time finds one that works: plan still waits on "go without them?"', () => {

@@ -50,12 +50,33 @@ Read as much as possible from the first text, then ask only for what's missing, 
 - [ ] Connect Google and Apple calendars once, before the first plan, storing only busy times
 - [ ] Keep the numbered list for anyone who hasn't connected
 
+### People with several calendars
+
+The demo merges any number of calendars per person, each with an on/off switch, keeps copied events once, and ignores declined invites. Still to decide or build:
+
+- [ ] Which calendars count by default. Suggested: ones they own count, shared, family, holiday and birthday calendars don't
+- [ ] Different providers at once, like a Google school account and a personal iCloud
+- [ ] Which calendar the meeting gets added to. Ask once, then remember
+- [ ] Never add the same meeting to two of their calendars
+- [ ] Privacy: read only busy times, so work event names never leave the work account
+- [ ] School and work accounts that block outside apps, which need a fallback: the numbered list
+- [ ] "Tentative" events: count as busy, or as "would rather not"?
+- [ ] Travel time between back-to-back events in different places
+- [ ] A calendar that hasn't synced in days, or access that was taken away, should say so instead of looking free
+- [ ] All-day events marked busy (trips) versus reminders
+- [ ] Events that change after a time is locked: warn the person, don't silently move it
+
 ## Getting it to people
 
 - [ ] Web link people can answer from any phone
 - [ ] App Clip on the same link
 - [ ] Real texting, with consent and STOP handled by the provider too
 - [ ] Privacy policy
+
+## Reading people
+
+- [ ] Use AI for tricky first texts too. Rules alone get 78% of them fully right, and a mistake there affects everyone
+- [ ] Show the plan back to the organizer before anyone is texted, with one tap to fix it
 
 ## Scheduling gaps
 

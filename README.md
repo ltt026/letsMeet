@@ -43,7 +43,7 @@ flowchart LR
 | **Drop-outs and late yeses** | Everyone hears about it, and the same calendar event is updated |
 | **People who shouldn't be there** | "wrong number", "count me out", STOP |
 | **Changes** | Add or remove people, change the length, set a place, cancel |
-| **Calendars** | Imports `.ics` files from Google, Apple and Outlook |
+| **Calendars** | Several per person, from Google, Apple or Outlook `.ics` files, each on or off |
 
 Every one of these is tested, along with [many stranger ones](EDGE_CASES.md).
 

@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { busyFromICS } from '../calendar.js';
+import { busyFromICS, mergeBusy } from '../calendar.js';
 const from = Date.UTC(2027, 0, 4), to = Date.UTC(2027, 0, 9);
 const cal = (...ev) => ['BEGIN:VCALENDAR', ...ev.flatMap(e => ['BEGIN:VEVENT', ...e, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
 const starts = (...ev) => busyFromICS(cal(...ev), from, to).busy.map(b => new Date(b.start).toISOString().slice(5, 16));
@@ -19,3 +19,12 @@ test('all-day, free and cancelled events are ignored; alarms do not confuse it',
   ['DTSTART;VALUE=DATE:20270105'], ['DTSTART:20270105T100000Z', 'DTEND:20270105T110000Z', 'TRANSP:TRANSPARENT'], ['DTSTART:20270105T100000Z', 'DTEND:20270105T110000Z', 'STATUS:CANCELLED'],
   ['DTSTART:20270105T120000Z', 'BEGIN:VALARM', 'DURATION:PT5M', 'END:VALARM', 'DURATION:PT1H']).length, 1));
 test('rejects other files', () => assert.throws(() => busyFromICS('hello', from, to)));
+test('several calendars: busy on any one that counts, copies kept once, switched-off ones ignored', () => {
+  const e = (start, what) => ({ start, end: start + 1, what }), school = { on: true, events: [e(1, 'Class'), e(5, 'Exam')] }, work = { on: true, events: [e(3, 'Shift'), e(5, 'Exam')] }, family = { on: false, events: [e(2, "Mom's yoga")] };
+  assert.deepEqual(mergeBusy([school, work, family]).map(x => x.what), ['Class', 'Shift', 'Exam']);
+  assert.deepEqual(mergeBusy([]), []);
+});
+test('an invitation the owner declined does not block the time', () => {
+  const f = s => ['BEGIN:VCALENDAR', 'X-WR-CALNAME:me@school.edu', 'BEGIN:VEVENT', 'DTSTART:20270105T100000Z', 'DTEND:20270105T110000Z', `ATTENDEE;PARTSTAT=${s}:mailto:me@school.edu`, 'ATTENDEE;PARTSTAT=DECLINED:mailto:other@school.edu', 'END:VEVENT', 'END:VCALENDAR'].join('\n');
+  assert.equal(busyFromICS(f('DECLINED'), from, to).busy.length, 0); assert.equal(busyFromICS(f('ACCEPTED'), from, to).busy.length, 1);
+});
