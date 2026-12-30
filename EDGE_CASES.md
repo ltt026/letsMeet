@@ -1,6 +1,6 @@
 # Edge cases
 
-160 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+168 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -144,6 +144,20 @@
 - [x] two optional people join late, one after the other
 - [x] not mistaken for a yes: "i can come if my shift ends early"
 - [x] not mistaken for a yes: "i don't think i can make it"
+
+## Awkward minutes
+
+- [x] "until 9:15" never books past 9:15
+- [x] a 45-minute meeting locks and can be left and rejoined
+- [x] 50-minute length is kept, not rounded to an hour
+
+## Starting a plan, read honestly
+
+- [x] "not Wednesday" does not plan Wednesday
+- [x] the person a surprise is for is never texted
+- [x] lowercase stranger in a list is flagged
+- [x] "X told me" does not invite X
+- [x] corrected length wins
 
 ## Changes to the meeting
 

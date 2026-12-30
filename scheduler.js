@@ -9,7 +9,8 @@ const onCalendar = (p, t) => p.calendar.some(e => e.start < t + BLOCK && e.end >
 function blockStatus(p, t) {
   for (let i = p.said.length - 1; i >= 0; i--) {
     const s = p.said[i];
-    if (s.start <= t && t < s.end) {
+    // "Free until 9:15" doesn't cover 9:00 to 9:30, but "busy until 9:15" does rule it out.
+    if (s.kind === 'free' ? s.start <= t && t + BLOCK <= s.end : s.start < t + BLOCK && t < s.end) {
       if (s.kind === 'busy') return 'no';
       if (!s.firm && onCalendar(p, t)) return 'no';
       return s.kind === 'avoid' ? 'maybe' : 'yes';
