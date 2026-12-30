@@ -1,14 +1,93 @@
-# Scheduling by text (demo)
+<div align="center">
 
-A bot finds a group meeting time by text. No grid. It stops asking once no remaining answer could change the result.
+# letsMeet
 
-- `scheduler.js` pure logic: best time, whether it's settled, who to ask next
-- `parser.js` message to structured times: the Claude prompt, output checks, and a rule-based fallback
-- `calendar.js` reads real `.ics` files into busy times
-- `scenarios.js` edge cases, used by both the page and the tests
-- `engine.js` the conversation: messages in, bot texts out, plain JSON state
-- `app.js`, `index.html`, `cast.js` the simulated phones and made-up calendars
+**Find a time to meet by text. No grid to paint, no one to chase.**
 
-`npm test` runs the tests. `npm start` serves the page locally, where replies use the fallback rules because Claude is only available on the published page.
+![Status](https://img.shields.io/badge/status-working_demo-ffd02e?style=flat-square&labelColor=15130a)
+![Tests](https://img.shields.io/badge/tests-236_passing-1c4fe0?style=flat-square&labelColor=15130a)
+![Dependencies](https://img.shields.io/badge/dependencies-none-1c4fe0?style=flat-square&labelColor=15130a)
 
-For real iMessage, keep the first three files and replace the page with a messaging API webhook.
+<img src="docs/one-text.png" alt="Maya's phone, with one text listing the open times to keep or turn off" width="860">
+
+</div>
+
+## The idea
+
+When2meet makes everyone paint a grid, then leaves you to nag people and pick a time. Here, one person texts what they need:
+
+> 1 hr project meeting next week w/ Maya, Leo, and Sam if he can
+
+The bot checks calendars, asks each person **once**, settles on a time and sends the invite. If someone's answer can't change the result, they never get asked.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Organizer texts the plan] --> B[Organizer picks times]
+    B --> C[Everyone else gets one text]
+    C --> D{Settled?}
+    D -- yes --> E[Locked in, invites sent]
+    D -- someone's quiet --> F[Nudge, then the organizer decides]
+    F --> D
+    E -- plans change --> G[Everyone's told, invite updated]
+```
+
+**Settled** means every required person said yes, and no other time could still beat it.
+
+## What it handles
+
+| | |
+|---|---|
+| **Natural replies** | "nah but after 8 is fine", "all but 2", "yes but i have to leave by 9" |
+| **Silence** | One nudge, a heads-up to everyone waiting, then the organizer can lock it in |
+| **Drop-outs and late yeses** | Everyone hears about it, and the same calendar event is updated |
+| **People who shouldn't be there** | "wrong number", "count me out", STOP |
+| **Changes** | Add or remove people, change the length, set a place, cancel |
+| **Calendars** | Imports `.ics` files from Google, Apple and Outlook |
+
+There are [141 tested edge cases](EDGE_CASES.md).
+
+<div align="center"><img src="docs/locked-in.png" alt="A locked-in plan after Sam joins late, with a button to update the calendar invite" width="860"></div>
+
+## Keeping AI cheap
+
+Plain rules read most replies for free. AI is only used when they can't, with hard limits:
+
+- one AI read per person per question, then the bot asks for numbers instead
+- ten per meeting at most
+- none for small talk once a time is locked
+
+The demo shows a running estimate of what those calls would cost on the API.
+
+## Run it
+
+```bash
+npm start      # opens the demo locally
+npm test       # runs every test
+npm run cases  # rebuilds EDGE_CASES.md
+```
+
+It needs Node 22. Run locally, the demo uses only the plain rules, because no AI is connected.
+
+## What's in here
+
+| File | Job |
+|---|---|
+| `scheduler.js` | Picks the best time and decides who still needs asking. Pure logic, no AI. |
+| `parser.js` | Turns a text into times. Holds the rules, the AI prompt and the checks on what comes back. |
+| `engine.js` | Runs the conversation, from the first text to the invite. |
+| `calendar.js` | Reads `.ics` files, including time zones and repeating events. |
+| `cost.js` | Estimates API cost. |
+| `app.js`, `index.html` | The simulated phones. |
+
+## Where it stands
+
+- [x] Full conversation, simulated in the browser
+- [x] Calendar import and updating invites
+- [ ] Real accounts and a database
+- [ ] Live Google and Apple calendar sync, connected before the first plan
+- [ ] Real texting
+- [ ] More than one plan at a time, other weeks, and time zones
+
+The people and calendars in the demo are made up.
