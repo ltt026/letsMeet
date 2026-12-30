@@ -4,7 +4,7 @@ Things to actually build, roughly in order inside each section. The current vers
 
 ## Ground rules for the web app
 
-- [ ] **Keep the demo.** Move it to `demo/` and leave it runnable. Never delete it. The tag `demo-v1` marks the last version before the web app.
+- [ ] **Keep the demo.** Move it to `demo/` and leave it runnable. Never delete it. Commit `f2dd8ca` is a full working copy from before the web app.
 - [ ] Move `scheduler.js`, `parser.js`, `engine.js`, `calendar.js` and `cost.js` to `core/`, used by both the demo and the web app, so there's one copy of the logic
 - [ ] Keep the demo's tests running with everything else
 
