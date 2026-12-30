@@ -1,7 +1,7 @@
 // Pure scheduling logic. No LLM, no UI, no clock. All times are UTC epoch milliseconds.
 //
 // person: { id, required, calendar: [{start,end}], said: [{kind,start,end,firm}] }
-//   kind "free" | "busy" | "avoid" (can make it, would rather not). Later statements win.
+//   kind "free" | "busy" | "avoid" (can make it, would rather not) | "unsure" (take back whatever was known). Later statements win.
 //   A calendar event beats a "free" statement unless that statement is firm.
 export const BLOCK = 30 * 60e3;
 
@@ -12,6 +12,7 @@ function blockStatus(p, t) {
     // "Free until 9:15" doesn't cover 9:00 to 9:30, but "busy until 9:15" does rule it out.
     if (s.kind === 'free' ? s.start <= t && t + BLOCK <= s.end : s.start < t + BLOCK && t < s.end) {
       if (s.kind === 'busy') return 'no';
+      if (s.kind === 'unsure') return !s.firm && onCalendar(p, t) ? 'no' : 'unknown';
       if (!s.firm && onCalendar(p, t)) return 'no';
       return s.kind === 'avoid' ? 'maybe' : 'yes';
     }
@@ -80,7 +81,7 @@ export function decide({ people, windows, length }) {
   // Settled: every required person confirmed it, and no other time could still beat it.
   const won = open.find(s => sure(s) && s.now >= open[0].best - 1e-9);
   if (won) return pack(won, 'settled', [], true);
-  const held = open.filter(sure).sort((a, b) => b.now - a.now || a.start - b.start)[0];
+  const held = open.filter(sure).sort((a, b) => b.now - a.now || b.best - a.best || a.start - b.start)[0];
   const floor = held ? held.now : -1;
   const ask = people.filter((p, i) => open.some(s => s.st[i] === 'unknown' && s.best > floor + 1e-9)).map(p => p.id);
   return pack(held || open[0], 'ask', ask, !!held);

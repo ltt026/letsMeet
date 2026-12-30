@@ -38,10 +38,10 @@ test(`${GAMES} random conversations keep every promise`, () => {
       if (k === 0) { log.push('(time passes)'); bot.tick(s); }
       else if (k < 3 && s.decisions.length) { const yes = !!rnd(2); log.push(`Alex decides ${yes} on ${s.decisions[0].type}`); bot.decideFor(s, yes); }
       else {
-        const id = s.people[rnd(4)].id, text = id === 'alex' && rnd(2) ? BOSS[rnd(BOSS.length)] : SAYS[rnd(SAYS.length)], quiet = person(s, id).stopped, n = person(s, id).chat.length;
+        const id = s.people[rnd(4)].id, text = id === 'alex' && rnd(2) ? BOSS[rnd(BOSS.length)] : SAYS[rnd(SAYS.length)], quiet = person(s, id).stopped, heard = () => person(s, id).chat.filter(m => m.from === 'bot').length, n = heard();
         log.push(`${id}: ${text}`);
         if (bot.route(s, id, text) === 'read') bot.reply(s, id, bot.understand(s, person(s, id), text).reply);
-        if (quiet && text !== 'START') assert.equal(person(s, id).chat.length, n, 'texted someone who opted out');
+        if (quiet && text !== 'START') assert.equal(heard(), n, 'texted someone who opted out');
       }
       check(s, log);
     }

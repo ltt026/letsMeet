@@ -32,6 +32,7 @@ export function busyFromICS(text, from, to) {
   const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
   if (!lines.some(l => l.startsWith('BEGIN:VCALENDAR'))) throw new Error('not a calendar file');
   const fallback = zone((lines.find(l => l.startsWith('X-WR-TIMEZONE:')) || '').slice(14) || local);
+  const title = (lines.find(l => l.startsWith('X-WR-CALNAME:')) || '').slice(13).trim(), owner = title.includes('@') ? title.toLowerCase() : null;
   const events = []; let e = null, depth = 0;
   for (const l of lines) {
     if (l === 'BEGIN:VEVENT') { e = { skip: [] }; depth = 0; continue; }
@@ -48,10 +49,12 @@ export function busyFromICS(text, from, to) {
     else if (name === 'RRULE') e.rule = Object.fromEntries(v.split(';').map(x => x.split('=')));
     else if (name === 'EXDATE') for (const x of v.split(',')) { const d = when(x, params, fallback); if (d) e.skip.push(toUTC(d.wall, d.tz)); }
     else if (name === 'RECURRENCE-ID') { const d = when(v, params, fallback); if (d) e.moved = toUTC(d.wall, d.tz); }
+    // An invitation you turned down shouldn't block the time. Google names your main calendar after your address.
+    else if (name === 'ATTENDEE') { if (owner && params.PARTSTAT === 'DECLINED' && v.toLowerCase().endsWith(owner)) e.off = true; }
     else if (name === 'UID') e.uid = v;
     else if (name === 'SUMMARY') e.what = v.replace(/\\([,;\\])/g, '$1').replace(/\\n/gi, ' ');
     else if (name === 'TRANSP') { e.free = v === 'TRANSPARENT'; e.solid = v === 'OPAQUE'; }
-    else if (name === 'STATUS') e.off = v === 'CANCELLED';
+    else if (name === 'STATUS') e.off ||= v === 'CANCELLED';
   }
   const moved = new Set(events.filter(x => x.moved != null).map(x => x.uid + x.moved)), out = [];
   let unread = 0;
@@ -81,5 +84,12 @@ export function busyFromICS(text, from, to) {
       add(w, until);
     }
   }
-  return { busy: out.sort((a, b) => a.start - b.start), unread, strange: [...strange] };
+  return { busy: out.sort((a, b) => a.start - b.start), unread, strange: [...strange], title };
+}
+
+// Most people have several calendars (school, work, family). Busy on any one that counts means busy.
+// calendars: [{ on, events }]. The same event copied into two calendars is kept once.
+export function mergeBusy(calendars) {
+  const seen = new Set();
+  return calendars.filter(k => k.on).flatMap(k => k.events).filter(e => { const id = `${e.start}|${e.end}|${e.what}`; return !seen.has(id) && seen.add(id); }).sort((a, b) => a.start - b.start);
 }

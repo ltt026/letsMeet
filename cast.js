@@ -6,4 +6,7 @@ const CAST = [
   { id: 'leo', name: 'Leo', week: [[0,15,17.5,'Practice'],[1,9,10.5,'Class'],[1,17,19,'Practice'],[2,15,17.5,'Practice'],[3,16,19,'Practice'],[4,9,10,'Class']] },
   { id: 'sam', name: 'Sam', week: [[0,10,12,'Class'],[1,14,16,'Class'],[2,10,12,'Class'],[3,18,22,'Work'],[4,14,17,'Lab']] },
 ];
-export const makeCast = monday => CAST.map(({ week, ...c }) => ({ ...c, connected: true, events: week.map(([d, a, b, what]) => ({ start: at(monday, d, a), end: at(monday, d, b), what })) }));
+export const makeCast = monday => CAST.map(({ week, ...c }) => {
+  const events = week.map(([d, a, b, what]) => ({ start: at(monday, d, a), end: at(monday, d, b), what }));
+  return { ...c, connected: true, events, calendars: [{ name: 'Sample', on: true, events }] };
+});

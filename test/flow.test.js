@@ -27,7 +27,8 @@ test('a needed person drops out after it locks: organizer decides', () => {
   let s = lockedAt7(); send(s, 'leo', "can't make it anymore"); assert.equal(question(s).type, 'dropped'); assert.equal(label(s.locked), 'Thu 7pm');
   assert.match(last(s, 'maya'), /Leo can't make Thu 7pm anymore\. I've asked Alex/); decideFor(s, true); assert.match(last(s, 'maya'), /Leo can't make it\. Alex is keeping Thu 7pm/); assert.match(last(s, 'leo'), /going ahead without you/);
   s = lockedAt7(); send(s, 'leo', "can't make it anymore"); decideFor(s, false);
-  assert.equal(label(s.locked), 'Thu 8pm'); assert.match(last(s, 'maya'), /New time, was Thu 7pm/);
+  assert.notEqual(label(s.locked ?? 0), 'Thu 8pm', 'rebooked an hour later without asking Leo');
+  if (s.locked === null) send(s, 'leo', 'yes'); assert.notEqual(s.locked, null); assert.match(last(s, 'maya'), /New time, was Thu 7pm/);
 });
 test("can't come at all: organizer is asked, others keep answering, then it locks", () => {
   const s = go(); send(s, 'alex', 'yes'); send(s, 'leo', "i can't come at all"); assert.match(last(s, 'alex'), /Leo can't come at all/);
