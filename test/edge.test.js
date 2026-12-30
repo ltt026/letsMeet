@@ -178,6 +178,7 @@ describe('Keeping AI calls down', () => {
 });
 describe('Scale and cost', () => {
   test('40-person group is planned quickly', () => { const cast = makeCast(mon); for (let i = 0; i < 36; i++) cast.push({ id: 'g' + i, name: 'Guest' + i, connected: true, events: [] }); const s = bot.newState(cast, mon), t = Date.now(); send(s, 'alex', '1 hr meeting with everyone'); send(s, 'alex', 'yes'); for (const p of cast) if (person(s, p.id).asked) send(s, p.id, 'yes'); assert.ok(Date.now() - t < 5000, `${Date.now() - t}ms`); });
+  test('big groups get short texts, but the invite still lists everyone', () => { const cast = makeCast(mon).map(p => ({ ...p, events: [] })); for (let i = 0; i < 36; i++) cast.push({ id: 'g' + i, name: 'Guest' + i, connected: true, events: [] }); const s = bot.newState(cast, mon); send(s, 'alex', '1 hr meeting with everyone'); send(s, 'alex', 'yes'); for (const p of cast) if (person(s, p.id).asked) send(s, p.id, 'yes'); assert.notEqual(s.locked, null); for (const p of s.people) for (const m of p.chat) if (m.from === 'bot') assert.ok(m.text.length < 320, m.text); assert.match(last(s, 'maya'), /and 36 others/); assert.match(bot.invite(s), /Guest35/); });
   test('a normal plan makes no AI calls', () => { for (const t of ['yes', 'nah but after 8 is fine', '1', 'not friday', "can't make it anymore"]) assert.ok(read(t, ctx).sure); });
   test('cost adds up correctly', () => assert.equal(cost.dollars({ calls: 1, input: 1e6, output: 1e6 }), 0.60));
 });

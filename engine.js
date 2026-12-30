@@ -12,6 +12,8 @@ export const label = ms => { const { day, hour } = place(ms); return `${DAYS[day
 export const spanLabel = w => `${label(w.start)} to ${hourLabel(place(w.end).hour)}`;
 export const toHours = w => ({ day: place(w.start).day, from: place(w.start).hour, to: place(w.end).hour });
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+// For texts: nobody wants to read 40 names.
+const some = a => a.length > 5 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3} others` : list(a);
 const cap = t => t[0].toUpperCase() + t.slice(1);
 
 // cast: [{id,name,organizer,connected,events:[{start,end,what}]}]
@@ -27,7 +29,8 @@ export function newState(cast, monday) {
 export const person = (s, id) => s.people.find(p => p.id === id);
 export const boss = s => s.people.find(p => p.organizer);
 export const group = s => s.people.filter(p => p.invited && !p.out);
-const names = (s, ids) => list(ids.map(i => person(s, i).name));
+// Only looks up the names it will show, which keeps the final text to a big group cheap.
+const names = (s, ids) => { const n = i => person(s, i).name; return ids.length > 5 ? `${ids.slice(0, 3).map(n).join(', ')} and ${ids.length - 3} others` : list(ids.map(n)); };
 const tell = (p, text, more) => { if (p.stopped) return; p.chat.push({ from: 'bot', text, ...more }); p.unread++; };
 // The hours worth considering: next week, minus anything the organizer ruled out up front, minus the past.
 const soon = (s, ws) => s.now === null ? ws : ws.map(w => ({ start: Math.max(w.start, Math.ceil(s.now / BLOCK) * BLOCK), end: w.end })).filter(w => w.end - w.start >= s.length);
@@ -123,7 +126,7 @@ function cancel(s) {
   const told = s.people.filter(p => !p.organizer && p.invited && p.chat.some(m => m.from === 'bot'));
   for (const p of told) tell(p, `The ${s.title.toLowerCase()} is off for next week.`, { invite: had && !p.out && goes(s, p, s.locked) });
   for (const p of s.people) p.asked = null;
-  tell(boss(s), `Cancelled.${told.length ? ` I've told ${list(told.map(p => p.name))}.` : ' Nobody else had been texted.'}`, { invite: had });
+  tell(boss(s), `Cancelled.${told.length ? ` I've told ${some(told.map(p => p.name))}.` : ' Nobody else had been texted.'}`, { invite: had });
   s.dead = s.locked; s.locked = null;
 }
 function setLength(s, mins) {
@@ -168,7 +171,7 @@ function statusText(s, p) {
   if (s.phase === 'done') return `The ${s.title.toLowerCase()} already happened.`;
   if (s.locked !== null) return `${cap(s.title)} is ${label(s.locked)}${s.place ? ` at ${s.place}` : ''}, ${lengthLabel(s.length / 6e4)}. In: ${names(s, going(s))}.`;
   const w = s.people.filter(q => q.invited && !q.out && q.asked && q !== p).map(q => q.name), d = s.options.length ? plan(s) : null;
-  return `Not set yet.${d && d.start !== null && s.phase === 'asking' ? ` ${label(d.start)} is in front.` : ''}${w.length ? ` Waiting on ${list(w)}.` : p.asked ? " I'm waiting on your answer." : ''}`;
+  return `Not set yet.${d && d.start !== null && s.phase === 'asking' ? ` ${label(d.start)} is in front.` : ''}${w.length ? ` Waiting on ${some(w)}.` : p.asked ? " I'm waiting on your answer." : ''}`;
 }
 
 // ---- messages in ----
@@ -252,7 +255,7 @@ export function kickoff(s, text) {
   k.invited = k.invited.filter(n => !gone.includes(n));
   if (!k.invited.length) { s.phase = 'start'; return tell(org, `${list(gone)} asked me not to text them, so you'll have to ask yourself.`); }
   const must = k.invited.filter(n => !k.optional.includes(n));
-  tell(org, `On it. ${k.title}, ${len}${k.stated ? '' : ' (my guess)'}, next week.${must.length ? ` Need ${list(must)}.` : ''}${k.optional.length ? ` ${list(k.optional)} if possible.` : ''}${gone.length ? ` ${list(gone)} asked me not to text them, so I left them off.` : ''}${k.unknown.length ? ` I don't have a number for ${list(k.unknown)}, so they're not on it.` : ''}${k.otherWeek ? ' I can only plan next week, Mon to Fri, for now.' : ''}${k.repeats ? " I can't do repeats yet, so I'll find the first one." : ''}`);
+  tell(org, `On it. ${k.title}, ${len}${k.stated ? '' : ' (my guess)'}, next week.${must.length ? ` Need ${some(must)}.` : ''}${k.optional.length ? ` ${list(k.optional)} if possible.` : ''}${gone.length ? ` ${list(gone)} asked me not to text them, so I left them off.` : ''}${k.unknown.length ? ` I don't have a number for ${list(k.unknown)}, so they're not on it.` : ''}${k.otherWeek ? ' I can only plan next week, Mon to Fri, for now.' : ''}${k.repeats ? " I can't do repeats yet, so I'll find the first one." : ''}`);
   advance(s);
 }
 
@@ -347,7 +350,7 @@ export function reply(s, id, r) {
   }
 }
 const pending = s => group(s).filter(p => p.asked && !p.organizer);
-const waiting = (s, me) => { const w = pending(s).filter(p => p !== me).map(p => p.name); return w.length ? ` ${me.organizer ? "I've texted" : 'Waiting on'} ${list(w)}. I'll text you when it's set.` : ''; };
+const waiting = (s, me) => { const w = pending(s).filter(p => p !== me).map(p => p.name); return w.length ? ` ${me.organizer ? "I've texted" : 'Waiting on'} ${some(w)}. I'll text you when it's set.` : ''; };
 // Someone we were about to give up on just replied.
 function answered(s, p) {
   p.nudged = 0;
@@ -408,7 +411,7 @@ export function tick(s, now = null) {
   const fresh = quiet.filter(p => !p.nudged);
   if (fresh.length) {
     for (const p of fresh) { p.nudged = 1; tellOptions(p, `Quick nudge, ${heard.length - quiet.length} of ${heard.length} have answered. Any of these work?`); }
-    for (const p of heard) if (!quiet.includes(p)) tell(p, `Still waiting on ${list(quiet.map(q => q.name))}, and I've nudged them.${known ? ` ${label(best.start)} is in front, so keep it free.` : ''} If you see them, tell them to check their texts.`);
+    for (const p of heard) if (!quiet.includes(p)) tell(p, `Still waiting on ${some(quiet.map(q => q.name))}, and I've nudged them.${known ? ` ${label(best.start)} is in front, so keep it free.` : ''} If you see them, tell them to check their texts.`);
     return;
   }
   const needed = quiet.filter(p => p.required);
@@ -477,5 +480,5 @@ export function invite(s) {
   const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d+/g, ''), safe = x => x.replace(/[\\,;]/g, '\\$&').replace(/\r?\n/g, ' '), start = s.locked ?? s.dead, off = s.phase === 'cancelled';
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//text-scheduler//demo//EN', `METHOD:${off ? 'CANCEL' : 'PUBLISH'}`, 'BEGIN:VEVENT', `UID:${s.monday}-${s.meeting}@text-scheduler.demo`, `SEQUENCE:${s.seq}`, `DTSTAMP:${z(Date.now())}`,
     `DTSTART:${z(start)}`, `DTEND:${z(start + s.length)}`, `STATUS:${off ? 'CANCELLED' : 'CONFIRMED'}`, `SUMMARY:${safe(s.title)}`, ...(s.place ? [`LOCATION:${safe(s.place)}`] : []),
-    ...(off ? [] : [`DESCRIPTION:${safe('With ' + names(s, going(s)))}`]), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    ...(off ? [] : [`DESCRIPTION:${safe('With ' + list(going(s).map(i => person(s, i).name)))}`]), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }

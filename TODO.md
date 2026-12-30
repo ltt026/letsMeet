@@ -2,6 +2,12 @@
 
 Things to actually build, roughly in order inside each section. The current version is a simulation.
 
+## Ground rules for the web app
+
+- [ ] **Keep the demo.** Move it to `demo/` and leave it runnable. Never delete it. The tag `demo-v1` marks the last version before the web app.
+- [ ] Move `scheduler.js`, `parser.js`, `engine.js`, `calendar.js` and `cost.js` to `core/`, used by both the demo and the web app, so there's one copy of the logic
+- [ ] Keep the demo's tests running with everything else
+
 ## Kickoff: what the bot asks the organizer
 
 Read as much as possible from the first text, then ask only for what's missing, in one message. Never a long form.
@@ -40,6 +46,7 @@ Read as much as possible from the first text, then ask only for what's missing, 
 ## Calendars and accounts
 
 - [ ] Accounts and a database
+- [ ] Store chat messages as their own rows instead of inside the plan, so a plan stays small to load and save
 - [ ] Connect Google and Apple calendars once, before the first plan, storing only busy times
 - [ ] Keep the numbered list for anyone who hasn't connected
 
