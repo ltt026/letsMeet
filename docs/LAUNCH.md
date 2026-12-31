@@ -7,9 +7,9 @@ Checked 31 December 2026. Prices and rules change, so check again before paying 
 | | What | Needs | Monthly cost |
 |---|---|---|---|
 | 1 | **Link in the group chat** (built on `web-app`) | a host | about $0 to $3 |
-| 2 | Connect Google Calendar | a domain, a privacy policy, Google's review | domain only |
-| 3 | GroupMe bot, if groups there want it | a GroupMe login per group | $0 |
-| 4 | An iMessage number, through a third party | a provider account | $0 for a 10 to 20 person test, then $100 to $290 |
+| 2 | **Real texts, through a third party** (built on `web-app`) | a Linq account | $0 for 20 people, then $100 to $290 |
+| 3 | Connect Google Calendar | a domain, a privacy policy, Google's review | domain only |
+| 4 | GroupMe bot, if groups there want it | a GroupMe login per group | $0 |
 | 5 | Regular texting | US carrier registration | about $3, plus $0.30 to $0.50 a plan |
 | 6 | iPhone app with an App Clip | Apple developer account ($99 a year) | |
 
@@ -20,7 +20,9 @@ Checked 31 December 2026. Prices and rules change, so check again before paying 
 - **Texting is the expensive part, not AI.** Counting the bot's real messages, a four-person plan takes 24 to 39 message segments, or $0.30 to $0.48 (`node bench/texting-cost.js`, [Twilio prices](https://www.twilio.com/en-us/sms/pricing/us)). AI reading is about $0.07 per 1,000 texts.
 - The link goes in the chat people already have, so nobody gets a message from a stranger, and nobody's number is needed.
 
-What it gives up: the bot can't reach someone who never opens the link. The organizer sees who hasn't, and can nudge them in the chat.
+**The link is the way in, not where people stay.** From it they can switch to texts or leave an email, and close the page. The bot still can't reach someone who never opens the link. The organizer sees who hasn't.
+
+To try it with friends for free, follow [TEST.md](TEST.md).
 
 ## Hosting
 
@@ -40,14 +42,14 @@ Settings: `APP_SECRET` (long and random), `ANTHROPIC_API_KEY` (optional, the pla
 - Schools can block apps they haven't approved, so test with a Rice account early.
 - Until then, people can add an `.ics` file. The phone reads it and sends only the busy hours.
 
-## iMessage, later
+## iMessage
 
 Companies such as Sendblue and Linq rent out numbers that send blue bubbles. Checked 31 December 2026 from comparison pages, mostly written by competing providers, so confirm on their own sites:
 
-- **Free to try:** [Sendblue's test number covers 10 people and Linq's free plan covers 20](https://chert.dev/blog/best-imessage-api-for-ai-agents).
+- **Free to try:** [Linq's free plan](https://linqapp.com/pricing) covers 20 people in total, who have to text first, with no group chats. Sendblue's covers 10, and sources disagree on whether it can receive texts automatically.
 - **Paid:** a dedicated number is roughly [$100 to $289 a month](https://flow.engineer/blog/imessage-api-pricing). On the $100 one, people have to text the bot first.
 - **Risk:** none of this is run by Apple, so a number could stop working.
-- `core/engine.js` already works by text, so this is mostly a new way in and out, not a rewrite.
+- `web/text.js` is the only file that knows about Linq, so switching companies means changing that one.
 
 An iMessage app of our own (the kind that opens inside a chat) needs everyone in the group to install it, so a link is less work for guests.
 

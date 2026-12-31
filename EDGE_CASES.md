@@ -1,6 +1,6 @@
 # Edge cases
 
-341 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
+365 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -388,6 +388,26 @@
 - [x] months are not people
 - [x] AI fills in dates the rules missed, but never overrules them
 
+## The whole thing by text
+
+- [x] from the first text to everyone hearing the time
+- [x] a drop-out reaches everyone by text
+- [x] someone quiet gets a nudge by text
+- [x] answering on the page does not also text them the reply
+- [x] the next plan starts from the same chat, without asking their name again
+- [x] STOP works, and a stranger saying hi gets one short hello
+
+## Keeping texting safe
+
+- [x] unsigned, changed, or old webhooks are refused
+- [x] the same text delivered twice counts once
+- [x] a code works once, and a wrong one says so
+- [x] phone numbers are never stored
+- [x] group chats, receipts and junk are ignored
+- [x] if texting is down it tries again, and nothing is lost or doubled
+- [x] one phone can only send so many a day
+- [x] off unless it is fully set up
+
 ## A plan by link
 
 - [x] from first text to locked, with names nobody typed a number for
@@ -396,6 +416,7 @@
 - [x] adding a person later needs only a name, and numbers are not kept
 - [x] names are found however they are written
 - [x] answering "Who's it with?" with just names
+- [x] everyday ways to say yes
 - [x] the same text sent twice counts once
 - [x] answering an old list is refused, not misread
 - [x] ten people answering at the same moment all count
@@ -428,6 +449,18 @@
 - [x] tokens and addresses are never stored as they are
 - [x] deleting removes everything
 - [x] plans go away 30 days after they end, not before
+
+## Email
+
+- [x] answer once, close the page, and get the final time with the invite
+- [x] the button signs them in on any device
+- [x] someone watching the page gets no email
+- [x] a nudge goes out by email
+- [x] stops after three that nobody opens
+- [x] stop means stop, addresses stay private, and bad ones are refused
+- [x] one inbox can only get so many a day
+- [x] a mail server that is down is retried, not lost
+- [x] it is hidden when no mail account is set up
 
 ## Limits
 

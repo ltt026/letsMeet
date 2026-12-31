@@ -27,3 +27,4 @@ label{font-weight:700;display:grid;gap:6px}
 .file{text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-weight:400;display:inline-block;padding:10px 0}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid var(--link)}
 summary{cursor:pointer;min-height:36px;font-weight:600}
 #other{display:grid;gap:12px}.phone .err{padding:0 16px}#people small{color:var(--soft)}
+a.main{display:inline-flex;align-items:center;text-decoration:none}

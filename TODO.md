@@ -108,6 +108,21 @@ How it should be stored is in [docs/DATA.md](docs/DATA.md).
 - [ ] Verify numbers by code before showing anyone their data
 - [ ] Delete numbers that were never used, and everything about a person on request
 
+## Where people can use it
+
+`core/engine.js` only deals in people and messages, so each of these is a new file next to `web/text.js`.
+
+- [x] Web link
+- [x] Texts, through Linq (needs trying for real)
+- [x] Email updates (needs trying for real)
+- [ ] Replying to emails
+- [ ] GroupMe bot
+- [ ] Slack app, for clubs, labs and project teams
+- [ ] Discord bot
+- [ ] WhatsApp, for friends outside the US
+- [ ] Instagram and Messenger, if people ask
+- [ ] Work out how a bot in a group chat should behave: listen only when mentioned, and ask people privately
+
 ## Limits and abuse
 
 Must be in place before real texting goes live, since every text and AI read costs money. Already in the demo: one AI read per question, 10 per meeting, 5 per plan, texts cut at 500 characters, one nudge per question, and STOP.
