@@ -1,6 +1,6 @@
 # Edge cases
 
-185 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+203 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -164,6 +164,30 @@
 - [x] changes their idea: only the latest is asked about
 - [x] suggesting something else while a move is being checked
 - [x] "can we do 30 min instead" is still about length
+
+## Alex checks the plan first
+
+- [x] the plan is shown and nobody else hears anything until he says yes
+- [x] "yes" approves it
+- [x] "yep looks good" approves it
+- [x] "looks right!" approves it
+- [x] "send it" approves it
+- [x] corrections update the plan and show it again
+- [x] "no" asks what to change instead of cancelling
+- [x] a correction it cannot read keeps the plan
+- [x] cancelling before approving: guests never hear, even one who texted the bot
+- [x] no names at first: the next text fills them in and keeps the rest
+- [x] a guest who opts out while the plan is waiting is taken off it
+
+## AI reads the plan
+
+- [x] a guest the AI made up is never invited
+- [x] "everyone" can include people not named
+- [x] a surprise stays a surprise even if the AI misses it
+- [x] nonsense lengths and hours are trimmed
+- [x] a plan in the wrong shape falls back to the rules
+- [x] changing one thing keeps guests it did not mention
+- [x] AI reads of the plan are capped
 
 ## Awkward minutes
 

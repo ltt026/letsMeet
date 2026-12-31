@@ -1,10 +1,11 @@
 import { statusAt } from '../scheduler.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { route, understand, newState, kickoff, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../engine.js';
+import { deliver } from './play.js';
+import { understand, newState, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../engine.js';
 import { makeCast } from '../cast.js'; import { SCENARIOS, FIRST } from '../scenarios.js';
 const mon = nextMonday(new Date(2026, 11, 30));
-const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); kickoff(s, text); return s; };
-const send = (s, id, text) => { if (route(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
+const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };
+const send = (s, id, text) => { if (deliver(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
 const last = (s, id) => person(s, id).chat.at(-1)?.text ?? '';
 const lockedAt7 = () => { const s = go(); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.equal(label(s.locked), 'Thu 7pm'); return s; };
 

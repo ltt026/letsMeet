@@ -2,10 +2,11 @@
 import { test, describe } from 'node:test'; import assert from 'node:assert/strict';
 import * as bot from '../engine.js';
 import { read } from '../parser.js'; import { makeCast } from '../cast.js'; import { statusAt } from '../scheduler.js'; import { busyFromICS } from '../calendar.js';
+import { deliver } from './play.js';
 const { person, label, question } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', TRIO = '1 hr meeting with Maya and Leo';
 const noCalendars = c => c.map(p => ({ ...p, connected: false }));
-const go = (text = FIRST, edit = c => c) => { const s = bot.newState(edit(makeCast(mon)), mon); bot.route(s, 'alex', text); return s; };
-const send = (s, id, text) => { if (bot.route(s, id, text) === 'read') bot.reply(s, id, read(text, bot.context(s, person(s, id))).reply); };
+const go = (text = FIRST, edit = c => c) => { const s = bot.newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };
+const send = (s, id, text) => { if (deliver(s, id, text) === 'read') bot.reply(s, id, read(text, bot.context(s, person(s, id))).reply); };
 const all = (s, id) => person(s, id).chat.filter(m => m.from === 'bot').map(m => m.text), last = (s, id) => all(s, id).at(-1) ?? '';
 const yes = (s, ...ids) => { for (const id of ids) send(s, id, 'yes'); return s; };
 const locked = (text = FIRST, edit) => { const s = yes(go(text, edit), 'alex', 'maya', 'leo'); assert.notEqual(s.locked, null, 'setup: should be locked'); return s; };

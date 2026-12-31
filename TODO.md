@@ -10,7 +10,7 @@ In order. Everything below this section is the longer list.
 2. [ ] Add a way to save replies from the demo, with the person's okay, along with what the bot understood and what was right
 3. [ ] Test with 3 to 5 friends and note where they get stuck
 4. [ ] Email Lilie about 2027 competition dates and small prototype funding
-5. [ ] Decide: should AI also read the organizer's first text? Should the organizer confirm the plan before anyone is texted? Which calendars count by default?
+5. [x] Decided and built in the demo: AI reads the organizer's first text, the organizer confirms the plan before anyone is texted, and each person picks which calendars count
 6. [ ] Build the kickoff questions (location, format, guests, times)
 7. [ ] Build the web link version, with the demo moved to `demo/`
 
@@ -66,7 +66,7 @@ Read as much as possible from the first text, then ask only for what's missing, 
 
 The demo merges any number of calendars per person, each with an on/off switch, keeps copied events once, and ignores declined invites. Still to decide or build:
 
-- [ ] Which calendars count by default. Suggested: ones they own count, shared, family, holiday and birthday calendars don't
+- [ ] When someone connects an account, list their calendars and ask which count. Remember the choice, and ask again when a new one appears. (The demo does this for imported files, with holiday, birthday, family and shared ones unticked to start)
 - [ ] Different providers at once, like a Google school account and a personal iCloud
 - [ ] Which calendar the meeting gets added to. Ask once, then remember
 - [ ] Never add the same meeting to two of their calendars
@@ -87,8 +87,8 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 
 ## Reading people
 
-- [ ] Use AI for tricky first texts too. Rules alone get 78% of them fully right, and a mistake there affects everyone
-- [ ] Show the plan back to the organizer before anyone is texted, with one tap to fix it
+- [x] AI reads the organizer's first text, and the plan is shown back before anyone is texted
+- [ ] Measure how well AI reads first texts: `node bench/kickoffs.js held --prompts FILE`, then `--answers FILE`. Rules alone get 78% fully right
 
 ## Scheduling gaps
 

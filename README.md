@@ -23,7 +23,8 @@ The bot checks calendars, asks each person **once**, settles on a time and sends
 
 ```mermaid
 flowchart LR
-    A[Organizer texts the plan] --> B[Organizer picks times]
+    A[Organizer texts the plan] --> P[Bot shows the plan back]
+    P --> B[Organizer approves it and picks times]
     B --> C[Everyone else gets one text]
     C --> D{Settled?}
     D -- yes --> E[Locked in, invites sent]
@@ -51,7 +52,7 @@ Every one of these is tested, along with [many stranger ones](EDGE_CASES.md).
 
 ## Keeping AI cheap
 
-Taps and simple replies never touch AI. For free-typed replies, plain rules answer only when they're sure, and AI reads the rest, with hard limits:
+AI reads the organizer's first text, since a mistake there reaches everyone, and the organizer checks the result before anyone is texted. After that, taps and simple replies never touch AI. For free-typed replies, plain rules answer only when they're sure, and AI reads the rest, with hard limits:
 
 - one AI read per person per question, then the bot asks for numbers instead
 - ten per meeting at most

@@ -1,6 +1,6 @@
 // The conversation: takes messages in, updates state, writes the bot's texts. State is plain JSON.
 import { BLOCK, decide, openings, startsIn, statusAt } from './scheduler.js';
-import { DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, read } from './parser.js';
+import { buildPlanPrompt, checkPlan, describe, mergePlan, quick, DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, read } from './parser.js';
 
 export const at = (monday, day, h) => {
   const d = new Date(monday);
@@ -19,7 +19,7 @@ const cap = t => t[0].toUpperCase() + t.slice(1);
 // cast: [{id,name,organizer,connected,events:[{start,end,what}]}]
 export function newState(cast, monday) {
   return {
-    monday, phase: 'start', title: '', length: 0, options: [], locked: null, was: null, texts: 0, decisions: [], ai: 0, limits: [], place: null, now: null, meeting: 0, seq: 0, seen: [], hurry: false, lastAsk: null, move: null,
+    monday, phase: 'start', title: '', length: 0, options: [], locked: null, was: null, texts: 0, decisions: [], ai: 0, limits: [], place: null, now: null, meeting: 0, seq: 0, seen: [], hurry: false, lastAsk: null, move: null, draft: null, planAI: 0,
     people: cast.map(c => ({
       id: c.id, name: c.name, organizer: !!c.organizer, connected: c.connected, calendar: c.connected ? c.events : [],
       required: true, invited: false, out: null, asked: null, guess: null, questions: 0, nudged: 0, stopped: false, late: false, eager: false, heard: false, holds: false, knows: false, list: null, wants: false, savedSeq: null, ai: 0, unread: 0, chat: [], said: [],
@@ -157,7 +157,7 @@ function announce(s, text, except = []) {
 function askLocked(s, p) { p.asked = [{ start: s.locked, end: s.locked + s.length }]; p.questions++; p.ai = 0; p.guess = null; p.knows = true; tell(p, `It's ${label(s.locked)}. Can you make it?`, { options: p.asked }); }
 function cancel(s) {
   const last = s.locked ?? s.was; if (last !== null) s.seq++;
-  s.phase = 'cancelled'; s.decisions = []; s.move = null; s.dead = last; s.locked = null;
+  s.phase = 'cancelled'; s.decisions = []; s.move = null; s.draft = null; s.dead = last; s.locked = null;
   const told = s.people.filter(p => !p.organizer && p.invited && p.heard);
   for (const p of told) tell(p, `The ${s.title.toLowerCase()} is off for next week.`, { invite: p.holds });
   for (const p of s.people) p.asked = null;
@@ -219,7 +219,8 @@ function statusText(s, p) {
 
 // ---- messages in ----
 // Every incoming text starts here. msgId: the provider's message id, because webhooks get delivered twice.
-// Returns 'done', or 'read' when the text is about availability and still needs reading, then reply().
+// Returns 'done'; 'plan' when it's the organizer describing a plan or changing one, for readPlan() then startPlan();
+// or 'read' when it's about availability, for understand() then reply().
 export function route(s, id, text, msgId) { const next = receive(s, id, text, msgId); settleMove(s); showNext(s); return next; }
 function receive(s, id, text, msgId) {
   if (msgId != null) { if (s.seen.includes(msgId)) return 'done'; s.seen.push(msgId); if (s.seen.length > 200) s.seen.shift(); }
@@ -236,19 +237,22 @@ function receive(s, id, text, msgId) {
       p.invited = false; p.asked = null;
       tell(org, `${p.name} asked me to stop texting them, so I took them off.`);
       if (s.locked !== null) announce(s, `${p.name} isn't on it anymore. Still ${label(s.locked)}.`, [org.id]);
-      else if (group(s).length < 2) cancel(s); else { s.options = []; advance(s); }
+      else if (group(s).length < 2) cancel(s); else { s.options = []; advance(s); if (s.phase === 'confirm') showPlan(s); }
     }
     return 'done';
   }
   if (p.organizer && looksLikeKickoff(text, others) && c?.type !== 'length') {
-    if (['start', 'cancelled', 'done'].includes(s.phase)) { kickoff(s, text); return 'done'; }
+    if (['start', 'confirm', 'cancelled', 'done'].includes(s.phase)) { addMine(s, id, text); return 'plan'; }
     addMine(s, id, text); tell(p, `I can only plan one thing at a time for now. Text "cancel" to drop the ${s.title.toLowerCase()} first.`); return 'done';
   }
-  if (s.phase === 'start') {
-    if (p.organizer) kickoff(s, text); else { addMine(s, id, text); tell(p, "Hi! I'm a scheduling bot. Nothing's being planned with you right now."); }
+  if (s.phase === 'start' || (s.phase === 'confirm' && !p.organizer)) {
+    addMine(s, id, text);
+    if (p.organizer) return 'plan';
+    else { tell(p, "Hi! I'm a scheduling bot. Nothing's being planned with you right now."); p.heard = false; } // they still don't know about any plan
     return 'done';
   }
   addMine(s, id, text);
+  if (s.phase === 'confirm') return checkingPlan(s, p, c, text);
   if (p.organizer) {
     const q = question(s);
     if (/^(lock|book) it( in)?( now)?$/i.test(text.trim())) { if (q?.type === 'silent') decideFor(s, true); else if (canLock(s)) lockNow(s); else tell(p, s.locked !== null ? `It's already locked for ${label(s.locked)}.` : "I can't lock it yet. Someone you need hasn't confirmed."); return 'done'; }
@@ -291,23 +295,48 @@ function command(s, p, c, text) {
   return false;
 }
 
-export function kickoff(s, text) {
-  const org = boss(s), others = s.people.filter(p => !p.organizer);
-  org.chat.push({ from: 'me', text }); s.texts++;
-  const k = parseKickoff(text, others.map(p => p.name));
-  if (k.twins.length) return tell(org, `Which one: ${k.twins.join(' or ')}? Send it again with the full name.`);
-  if (!k.invited.length) return tell(org, `${k.unknown.length ? `I don't have a number for ${list(k.unknown)}. ` : ''}Who's it with? I can text ${list(others.map(p => p.name))}.`);
+// ---- the plan: read, shown to the organizer, and only then acted on ----
+const contacts = s => s.people.filter(p => !p.organizer).map(p => p.name);
+export const PLAN_AI = 5; // most AI reads of the plan itself, corrections included
+// rules: what the plain rules make of it (null if they see nothing to change). prompt and check: for asking AI instead.
+export function readPlan(s, text) {
+  const old = s.phase === 'confirm' ? planNow(s) : s.phase === 'start' ? s.draft : null, names = contacts(s);
+  const fresh = !old || looksLikeKickoff(text, names) && s.phase !== 'confirm', from = fresh ? null : old, rules = from ? mergePlan(from, text, names) : parseKickoff(text, names);
+  return { rules, ai: s.planAI < PLAN_AI, prompt: buildPlanPrompt(text, names, from), check: raw => checkPlan(raw, text, names, rules, from) };
+}
+const planNow = s => { const on = s.people.filter(p => !p.organizer && p.invited); return { title: s.title, mins: s.length / 60e3, stated: true, invited: on.map(p => p.name), optional: on.filter(p => !p.required).map(p => p.name), limits: s.limits.map(w => ({ kind: 'free', ...toHours(w) })), place: s.place }; };
+export function startPlan(s, k) {
+  const org = boss(s), others = contacts(s), changing = s.phase === 'confirm';
+  if (!k) return tell(org, changing ? 'I didn\'t catch what to change. Try "make it 45 min", "only Friday" or "Sam doesn\'t have to come".' : `Who's it with? I can text ${some(others)}.`);
+  const stop = text => { tell(org, text); if (!changing) s.draft = k; };
+  if (k.twins.length) return stop(`Which one: ${k.twins.join(' or ')}? Send it again with the full name.`);
+  const gone = k.invited.filter(n => s.people.find(p => p.name === n).stopped), invited = k.invited.filter(n => !gone.includes(n));
+  if (gone.length && !invited.length) return stop(`${list(gone)} asked me not to text them, so you'll have to ask yourself.`);
+  if (!invited.length) return stop(`${k.unknown.length ? `I don't have a number for ${list(k.unknown)}. ` : ''}Who's it with? I can text ${some(others)}.`);
   if (s.now !== null && s.now >= s.monday) s.monday = nextMonday(s.now);
-  Object.assign(s, { phase: 'organizer', title: k.title, length: k.mins * 60e3, options: [], locked: null, was: null, near: null, dead: null, decisions: [], place: null, seq: 0, hurry: false, lastAsk: null, move: null, meeting: s.meeting + 1, ai: 0,
-    limits: k.limits.map(l => ({ start: at(s.monday, l.day, l.from), end: at(s.monday, l.day, l.to) })) });
-  for (const p of s.people) { Object.assign(p, { out: null, asked: null, guess: null, questions: 0, ai: 0, nudged: 0, late: false, eager: false, heard: p.organizer || false, holds: false, knows: false, list: null, wants: false, said: [], savedSeq: null }); p.invited = p.organizer || k.invited.includes(p.name); p.required = !k.optional.includes(p.name); }
-  for (const p of s.people) if (p.stopped) p.invited = false;
-  const len = lengthLabel(k.mins), gone = k.invited.filter(n => s.people.find(p => p.name === n).stopped);
-  k.invited = k.invited.filter(n => !gone.includes(n));
-  if (!k.invited.length) { s.phase = 'start'; return tell(org, `${list(gone)} asked me not to text them, so you'll have to ask yourself.`); }
-  const must = k.invited.filter(n => !k.optional.includes(n));
-  tell(org, `On it. ${k.title}, ${len}${k.stated ? '' : ' (my guess)'}, next week.${must.length ? ` Need ${some(must)}.` : ''}${k.optional.length ? ` ${list(k.optional)} if possible.` : ''}${gone.length ? ` ${list(gone)} asked me not to text them, so I left them off.` : ''}${k.unknown.length ? ` I don't have a number for ${list(k.unknown)}, so they're not on it.` : ''}${k.surprise.length ? ` I left ${list(k.surprise)} off, since it sounds like a surprise.` : ''}${k.otherWeek ? ' I can only plan next week, Mon to Fri, for now.' : ''}${k.repeats ? " I can't do repeats yet, so I'll find the first one." : ''}`);
-  advance(s);
+  Object.assign(s, { phase: 'confirm', draft: null, title: k.title, length: k.mins * 60e3, options: [], locked: null, was: null, near: null, dead: null, decisions: [], place: k.place ?? null, seq: 0, hurry: false, lastAsk: null, move: null, ai: 0,
+    meeting: s.meeting + (changing ? 0 : 1), planAI: changing ? s.planAI : 0, limits: k.limits.map(l => ({ start: at(s.monday, l.day, l.from), end: at(s.monday, l.day, l.to) })) });
+  for (const p of s.people) Object.assign(p, { out: null, asked: null, guess: null, questions: 0, ai: 0, nudged: 0, late: false, eager: false, heard: p.organizer, holds: false, knows: false, list: null, wants: false, said: [], savedSeq: null,
+    invited: p.organizer || invited.includes(p.name), required: !k.optional.includes(p.name) });
+  showPlan(s, [k.stated ? '' : "You didn't say how long, so I guessed an hour.", gone.length ? `${list(gone)} asked me not to text them, so I left them off.` : '', k.unknown.length ? `I don't have a number for ${list(k.unknown)}, so they're not on it.` : '',
+    k.surprise.length ? `I left ${list(k.surprise)} off, since it sounds like a surprise.` : '', k.otherWeek ? 'I can only plan next week, Mon to Fri, for now.' : '', k.repeats ? "I can't do repeats yet, so I'll find the first one." : ''].filter(Boolean));
+}
+export const PLAN_BUTTONS = ['Looks right', 'Change something'];
+function showPlan(s, notes = []) {
+  const k = planNow(s), must = k.invited.filter(n => !k.optional.includes(n));
+  tell(boss(s), ["Here's the plan:", `${s.title}, ${lengthLabel(k.mins)}`, `When: next week, ${k.limits.length ? describe(k.limits).replaceAll('free ', '') : 'any day Mon to Fri'}`, must.length && `Need: ${some(must)}`, k.optional.length && `If they can: ${some(k.optional)}`, s.place && `Where: ${s.place}`,
+    ...notes, "Look right? I won't text anyone until you say so."].filter(Boolean).join('\n'));
+}
+export function confirmPlan(s) { if (s.phase !== 'confirm') return; s.phase = 'organizer'; advance(s); showNext(s); }
+// The organizer's texts while the plan is waiting for a yes. Nobody else knows about it yet.
+function checkingPlan(s, p, c, text) {
+  const t = text.trim(), r = quick(t);
+  if (t === PLAN_BUTTONS[0] || r?.intent === 'yes' || /^(yes |yeah |yep )?(looks?|sounds?|thats) (right|good|great|correct|perfect)( to me)?[.!]*$|^(go|go ahead|send it|do it|lgtm|confirm(ed)?)[.!]*$/i.test(t.replace(/'/g, ''))) { confirmPlan(s); return 'done'; }
+  if (t === PLAN_BUTTONS[1] || r?.intent === 'no') { tell(p, 'What should I change? Like "make it 45 min", "only Friday" or "Sam doesn\'t have to come".'); return 'done'; }
+  if (r && ['chat', 'later', 'media'].includes(r.intent)) { tell(p, r.intent === 'media' ? 'I can only read text. Does the plan look right?' : "No rush. I won't text anyone until you say the plan looks right."); return 'done'; }
+  if (c?.type === 'cancel') { cancel(s); return 'done'; }
+  if (c && ['add', 'remove', 'length', 'place'].includes(c.type) && (!c.who || c.who.length)) { command(s, p, c, text); if (s.phase === 'confirm') showPlan(s); return 'done'; }
+  return 'plan';
 }
 
 export const addMine = (s, id, text) => { person(s, id).chat.push({ from: 'me', text }); s.texts++; };
@@ -604,6 +633,7 @@ function pass(s, now) {
   if (s.locked !== null && s.now !== null && s.now >= s.locked + s.length) { s.phase = 'done'; s.decisions = []; return; }
   if (s.now !== null && s.decisions.some(d => ['stuck', 'silent'].includes(d.type)) && s.near < s.now) { drop(s, d => d.type === 'stuck' || d.type === 'silent'); s.options = soon(s, s.options); return advance(s); } // that time has gone by
   if (s.decisions.length) return tell(org, `Still need a yes or no from you. ${question(s).text[0]}`);
+  if (s.phase === 'confirm') return tell(org, "The plan's still waiting for you to check it. I haven't texted anyone.");
   if (s.phase === 'organizer') return tell(org, `Still need your times.${s.people.some(p => !p.organizer && p.heard) ? '' : " I haven't texted anyone else yet."}`);
   if (s.move) {
     if (s.move.nudged) return settleMove(s, true);
@@ -630,7 +660,7 @@ function pass(s, now) {
 
 // ---- the bot's next move ----
 function advance(s) {
-  if (s.phase === 'start' || s.phase === 'cancelled' || s.phase === 'done' || s.locked !== null) return;
+  if (['start', 'confirm', 'cancelled', 'done'].includes(s.phase) || s.locked !== null) return;
   const org = boss(s), people = group(s), waitFor = d => ['out', 'cancel'].includes(d.type);
   if (people.length < 2 && !s.decisions.length) { tell(org, "That leaves just you, so I've cancelled it."); return cancel(s); }
   if (s.decisions.some(d => d.type === 'move')) return; // the organizer is deciding on another time

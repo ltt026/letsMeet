@@ -4,7 +4,7 @@ import * as bot from '../engine.js'; import { makeCast } from '../cast.js'; impo
 const { person, label } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), GAMES = +(process.env.GAMES || 3000);
 const FIRST = ['1 hr project meeting next week w/ Maya, Leo, and Sam if he can', '1 hr meeting w/ Maya and Leo', '45 min call with Maya', '2 hr dinner with everyone', '1 hr meeting thurs after 6 with Maya, Leo and Sam'];
 const SAYS = ['yes', 'no', '1', '2', 'none of them', 'not friday', 'thurs after 8', 'only friday', "can't make it anymore", "i can't come at all", 'not in this group', 'idk maybe friday', 'thanks', 'free after 4 except tues', 'im coming', 'cant thurs', 'STOP', 'START', 'let me check', 'can we do 30 min instead', 'where is it', "who's coming", 'depends on my roommate', 'running 10 min late', 'yes but i have to leave by 7:45', 'can we do wed instead?', 'what about tues at 6?', 'can we reschedule', "can't make it, can we do fri instead?", 'can we move it to monday'];
-const BOSS = ['add sam', 'remove leo', 'remove maya', 'make it 30 min', 'make it 2 hours', 'cancel', 'lock it in', 'meet at Fondren', '1 hr dinner with Maya'];
+const BOSS = ['Looks right', 'make it 45 min', 'only friday', 'sam doesnt have to come', 'add sam', 'remove leo', 'remove maya', 'make it 30 min', 'make it 2 hours', 'cancel', 'lock it in', 'meet at Fondren', '1 hr dinner with Maya'];
 const goes = (s, p) => p.invited && !p.out && ['yes', 'maybe'].includes(statusAt(p, s.locked, s.length));
 
 // What this person would believe from their texts alone: the last time they were given, or null if told it's off.
@@ -18,6 +18,7 @@ function believes(p) {
   }
   return t;
 }
+const take = (s, id, text) => { const next = bot.route(s, id, text); if (next === 'plan') bot.startPlan(s, bot.readPlan(s, text).rules); else if (next === 'read') bot.reply(s, id, bot.understand(s, person(s, id), text).reply); };
 function check(s, log) {
   const say = why => `${why}\n${log.join('\n')}\n${s.people.map(p => `${p.name}: ${p.chat.slice(-4).map(m => (m.from === 'me' ? '> ' : '') + m.text.replace(/\n/g, ' ')).join(' | ')}`).join('\n')}`;
   const org = person(s, 'alex');
@@ -33,7 +34,8 @@ function check(s, log) {
 test(`${GAMES} random conversations keep every promise`, () => {
   let seed = 23; const rnd = n => (seed = seed * 16807 % 2147483647) % n;
   for (let g = 0; g < GAMES; g++) {
-    const s = bot.newState(makeCast(mon).map(p => ({ ...p, connected: rnd(4) > 0 })), mon), log = []; bot.route(s, 'alex', FIRST[rnd(FIRST.length)]);
+    const s = bot.newState(makeCast(mon).map(p => ({ ...p, connected: rnd(4) > 0 })), mon), log = []; take(s, 'alex', FIRST[rnd(FIRST.length)]);
+    if (rnd(3)) take(s, 'alex', 'yes');
     for (let i = 0; i < 16; i++) {
       const k = rnd(10);
       if (k === 0) { log.push('(time passes)'); bot.tick(s); }
@@ -41,7 +43,7 @@ test(`${GAMES} random conversations keep every promise`, () => {
       else {
         const id = s.people[rnd(4)].id, text = id === 'alex' && rnd(2) ? BOSS[rnd(BOSS.length)] : SAYS[rnd(SAYS.length)], quiet = person(s, id).stopped, heard = () => person(s, id).chat.filter(m => m.from === 'bot').length, n = heard();
         log.push(`${id}: ${text}`);
-        if (bot.route(s, id, text) === 'read') bot.reply(s, id, bot.understand(s, person(s, id), text).reply);
+        take(s, id, text);
         if (quiet && text !== 'START') assert.equal(heard(), n, 'texted someone who opted out');
       }
       check(s, log);
