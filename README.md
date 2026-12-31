@@ -4,7 +4,7 @@
 
 **Find a time to meet by text. No grid to paint, no one to chase.**
 
-![Status](https://img.shields.io/badge/status-working_demo-ffd02e?style=flat-square&labelColor=15130a)
+![Status](https://img.shields.io/badge/status-ready_for_a_first_test-ffd02e?style=flat-square&labelColor=15130a)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-1c4fe0?style=flat-square&labelColor=15130a)
 
 <img src="docs/one-text.png" alt="Maya's phone, with one text listing the open times to keep or turn off" width="860">
@@ -18,6 +18,21 @@ When2meet makes everyone paint a grid, then leaves you to nag people and pick a 
 > 1 hr project meeting next week w/ Maya, Leo, and Sam if he can
 
 The bot checks calendars, asks each person **once**, settles on a time and sends the invite. If someone's answer can't change the result, they never get asked.
+
+## Where it is right now
+
+**Built, and passing its tests:** planning by text, by a shared web link, or with email updates, on any dates in the next year.
+
+**Not proven yet:** nobody outside the project has used it. Texting, email and the hosting file have only been tested against stand-ins, not the real services. It isn't online, so you run it on your own computer.
+
+| Way in | State |
+|---|---|
+| [Simulated phones](demo) | Works. Good for showing someone the idea |
+| Web link | Works on your own computer |
+| Texts, through Linq | Built, needs trying with a real number ([guide](docs/TEST.md)) |
+| Email updates | Built, needs trying with a real Gmail account |
+
+<div align="center"><img src="docs/web.png" alt="The web version on a phone: starting a plan, picking your name from the link, and the time once it's set" width="760"></div>
 
 ## How it works
 
@@ -73,7 +88,7 @@ Each question gets two AI reads at most, and small talk after a time is locked g
 
 A second read made the same mistakes as the first, so it wasn't worth twice the calls. First texts are right 94% of the time (78% with rules alone), and the organizer checks every one.
 
-The messages were written by AI to sound like students, and the model read them in batches, so real accuracy will be lower. Rerun it with `node bench/two-step.js bench/readings`.
+These were measured before plans could cover any dates, and the AI instructions have changed since. The messages were written by AI to sound like students, and the model read them in batches, so real accuracy will be lower. Rerun it with `node bench/two-step.js bench/readings`.
 
 The demo shows a running estimate of what those calls would cost on the API.
 
@@ -111,7 +126,9 @@ It needs Node 22 and nothing else. The demo uses only the plain rules when run l
 - [x] Web version: one link for the group chat, answered from each person's phone
 - [x] Real texts and email updates, so nobody has to keep a page open
 - [ ] Tried by real people ([how to run a small free test](docs/TEST.md))
+- [ ] Online
+- [ ] Connects to Google and Apple calendars directly, instead of through files
 
-Next up: put it online, then connect live calendars. The order and costs are in [docs/LAUNCH.md](docs/LAUNCH.md), what changed is in [CHANGELOG.md](CHANGELOG.md), the full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Next up: 3 to 5 real plans with friends, before building anything else. The order and costs are in [docs/LAUNCH.md](docs/LAUNCH.md), what changed is in [CHANGELOG.md](CHANGELOG.md), the full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The people and calendars in the demo are made up.

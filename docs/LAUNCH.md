@@ -6,8 +6,8 @@ Checked 31 December 2026. Prices and rules change, so check again before paying 
 
 | | What | Needs | Monthly cost |
 |---|---|---|---|
-| 1 | **Link in the group chat** (built on `web-app`) | a host | about $0 to $3 |
-| 2 | **Real texts, through a third party** (built on `web-app`) | a Linq account | $0 for 20 people, then $100 to $290 |
+| 1 | **Link in the group chat** (built) | a host | about $0 to $3 |
+| 2 | **Real texts, through a third party** (built, not tried for real) | a Linq account | $0 for 20 people, then $100 to $290 |
 | 3 | Connect Google Calendar | a domain, a privacy policy, Google's review | domain only |
 | 4 | GroupMe bot, if groups there want it | a GroupMe login per group | $0 |
 | 5 | Regular texting | US carrier registration | about $3, plus $0.30 to $0.50 a plan |
@@ -50,6 +50,14 @@ Companies such as Sendblue and Linq rent out numbers that send blue bubbles. Che
 - **Paid:** a dedicated number is roughly [$100 to $289 a month](https://flow.engineer/blog/imessage-api-pricing). On the $100 one, people have to text the bot first.
 - **Risk:** none of this is run by Apple, so a number could stop working.
 - `web/text.js` is the only file that knows about Linq, so switching companies means changing that one.
+
+### Your own Mac, for free
+
+The companies above are running Macs signed in to Messages, and one Mac can do the same. [`imsg`](https://imsg.sh) sends and receives from the command line, including group chats, without turning off the Mac's protections.
+
+- **Not checked on our Mac yet.** On macOS 26, Messages sometimes [reports a text as sent when it wasn't](https://imsg.sh/send.html), so test it with a real person first.
+- Give the bot its own Apple Account and its own user login. Apple can block an account that looks like spam, and [one company was banned within a day](https://www.lindy.ai/engineering/imessage-api) after sending 10,000 messages.
+- Good for testing past Linq's 20 people. Not for a launch: it's one computer and one account.
 
 An iMessage app of our own (the kind that opens inside a chat) needs everyone in the group to install it, so a link is less work for guests.
 
