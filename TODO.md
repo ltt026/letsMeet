@@ -2,6 +2,18 @@
 
 Things to actually build, roughly in order inside each section. The current version is a simulation.
 
+## Next up
+
+In order. Everything below this section is the longer list.
+
+1. [ ] Try the overnight preview, then merge `overnight` into `main` and update the original demo
+2. [ ] Add a way to save replies from the demo, with the person's okay, along with what the bot understood and what was right
+3. [ ] Test with 3 to 5 friends and note where they get stuck
+4. [ ] Email Lilie about 2027 competition dates and small prototype funding
+5. [ ] Decide: should AI also read the organizer's first text? Should the organizer confirm the plan before anyone is texted? Which calendars count by default?
+6. [ ] Build the kickoff questions (location, format, guests, times)
+7. [ ] Build the web link version, with the demo moved to `demo/`
+
 ## Ground rules for the web app
 
 - [ ] **Keep the demo.** Move it to `demo/` and leave it runnable. Never delete it. Commit `f2dd8ca` is a full working copy from before the web app.
@@ -86,8 +98,19 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 - [ ] Repeating meetings
 - [ ] Guests bringing someone
 
+## Our own small model
+
+A side project next to the app, not a replacement for Claude until it wins on the benchmark. Worth it for privacy, speed and learning, not cost: AI reading is about $0.07 per 1,000 texts.
+
+- [ ] Collect real replies with permission, and keep some aside that are never trained on
+- [ ] Decide the labels: intent, plus which words are days, times and "not"
+- [ ] Make a few thousand practice examples, after checking the terms of any AI used to write them
+- [ ] Fine-tune a small pretrained model (tens of millions of parameters)
+- [ ] Let it say "not sure" and pass those texts to Claude
+- [ ] Shrink it and run it on a normal CPU, then try it in the browser
+- [ ] Compare rules, this model and Claude in `bench/` on accuracy, speed and cost. To beat: 91% overall, 88% when the rules answer
+
 ## Proof it works
 
-- [ ] Try the demo with 3 to 5 friends and note where they get stuck
 - [ ] Time it against When2meet with a real group
-- [ ] Compare plain rules, a small model and a larger one on about 200 real replies: accuracy, cost and speed
+- [ ] Rerun the benchmark on about 200 real replies, since today's scores use AI-written ones
