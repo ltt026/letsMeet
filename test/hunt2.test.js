@@ -1,7 +1,7 @@
 // A second round of adversarial testing. Each test states the correct behaviour, so none of these bugs can come back.
 import { test, describe } from 'node:test'; import assert from 'node:assert/strict';
-import * as bot from '../engine.js';
-import { read } from '../parser.js'; import { makeCast } from '../cast.js'; import { statusAt } from '../scheduler.js';
+import * as bot from '../core/engine.js';
+import { read } from '../core/parser.js'; import { makeCast } from '../demo/cast.js'; import { statusAt } from '../core/scheduler.js';
 import { deliver } from './play.js';
 const { person, label, question } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', TRIO = '1 hr meeting with Maya and Leo';
 const noCalendars = c => c.map(p => ({ ...p, connected: false }));

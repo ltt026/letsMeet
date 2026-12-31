@@ -1,6 +1,6 @@
 # Edge cases
 
-237 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
+273 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -313,3 +313,54 @@
 
 - [x] cancelling and replanning 500 times stays under the daily limit, then a new day starts
 - [x] one person cannot use the whole chat's share
+
+## A plan by link
+
+- [x] from first text to locked, with names nobody typed a number for
+- [x] the link shows nothing until the plan is approved, and only names after that
+- [x] someone not listed waits for the organizer
+- [x] adding a person later needs only a name, and numbers are not kept
+- [x] names are found however they are written
+- [x] answering "Who's it with?" with just names
+- [x] the same text sent twice counts once
+- [x] answering an old list is refused, not misread
+- [x] ten people answering at the same moment all count
+- [x] nobody answers: a nudge by day, then the organizer decides, then it stops
+- [x] checking for news is a 204 until something changes
+
+## Time zones
+
+- [x] there and back, including clock changes
+- [x] the invite has the real moment for a plan made in Houston
+- [x] next week is worked out on the organizer's clock
+- [x] two plans in one week never share a calendar event
+
+## Calendars
+
+- [x] busy times are skipped, and only start and end are kept
+- [x] adding one before picking gives the organizer new times
+- [x] nonsense is ignored
+
+## Keeping people out
+
+- [x] a name can only be claimed once, until the organizer resets it
+- [x] nobody can join as the organizer
+- [x] guests cannot reset, delete, or see anyone's messages or ids
+- [x] no cookie, no talking
+- [x] a cookie from one plan does nothing in another
+- [x] other sites and other formats are refused
+- [x] a private link works on another device
+- [x] names are cleaned
+- [x] tokens and addresses are never stored as they are
+- [x] deleting removes everything
+- [x] plans go away after 30 days
+
+## Limits
+
+- [x] opening plan after plan cannot get past the address and daily AI caps
+- [x] one cap for the whole service, whatever the address
+- [x] with AI used up or down, the plain rules still finish a plan
+- [x] too many plans or messages
+- [x] huge messages are refused
+- [x] AI never sees phone numbers, and its words never reach anyone
+- [x] the AI caller sends the key, reads JSON out of the answer, and is off without a key

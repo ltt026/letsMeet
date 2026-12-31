@@ -1,5 +1,5 @@
 // Made-up people and calendars: [day 0-4, from, to, what]
-import { at } from './engine.js';
+import { at } from '../core/engine.js';
 const CAST = [
   { id: 'alex', phone: '+17135550101', name: 'Alex', organizer: true, week: [[0,9,12,'Classes'],[0,17,22,'Cafe shift'],[1,10,13,'Classes'],[2,9,12,'Classes'],[2,17,22,'Cafe shift'],[3,9,13,'Classes'],[4,9,12,'Classes'],[4,17,22,'Cafe shift']] },
   { id: 'maya', phone: '+17135550102', name: 'Maya', week: [[0,12,15,'Lab'],[1,13,17,'Studio'],[1,19,22,'Choir'],[2,12,15,'Lab'],[3,13,16,'Studio'],[4,12,15,'Lab']] },

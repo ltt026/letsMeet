@@ -1,9 +1,9 @@
 // Things that could happen in production. EDGE_CASES.md is generated from the names here: npm run cases
 import { test, describe } from 'node:test'; import assert from 'node:assert/strict';
-import * as bot from '../engine.js';
-import { read, checkPlan, checkReply, checkTimes, parseKickoff, parseCommand, minutesIn } from '../parser.js';
-import { makeCast } from '../cast.js'; import { statusAt } from '../scheduler.js'; import { busyFromICS } from '../calendar.js';
-import * as cost from '../cost.js';
+import * as bot from '../core/engine.js';
+import { read, checkPlan, checkReply, checkTimes, parseKickoff, parseCommand, minutesIn } from '../core/parser.js';
+import { makeCast } from '../demo/cast.js'; import { statusAt } from '../core/scheduler.js'; import { busyFromICS } from '../core/calendar.js';
+import * as cost from '../core/cost.js';
 import { deliver } from './play.js';
 const { person, label, question } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can';
 const go = (text = FIRST, edit = c => c) => { const s = bot.newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };

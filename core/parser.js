@@ -297,6 +297,22 @@ function limitsIn(t) {
 
 // Words that turn up next to names but aren't names.
 const NOT_NAMES = /^(the|a|an|my|me|us|we|i|and|or|if|for|to|at|on|in|of|is|are|it|this|that|next|some|sometime|somewhere|every\w*|all|both|group|team|crew|class|people|ppl|friends?|roommates?|mom|dad|others?|then|also|maybe|pls|please|thanks|asap|free|busy|week|day|days|time|any\w*|after|before|around|about|between|from|until|til|not|no|but|so|just|when\w*|can|could|would|need|want|only|even|whoever|him|her|them|they|he|she|his|hour|hours|hr|hrs|min|mins|minutes?|long|half|one|two|three|like|or|plus|zoom|facetime|dinner|lunch|coffee|breakfast|brunch|study|meeting|call|noon|morning|afternoon|evening|night|ideally|preferably|optional|there|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*)$/;
+// Everyone named after "with", for when nobody is a known contact yet. The organizer checks the list before anyone sees it, so a wrong guess
+// here is visible, while a missed person wouldn't be.
+const NOT_IN_NAMES = /^(works?|best|better|good|great|who|whos|whose|is|hes|shes|theyre|thats|has|have|had|get|gets|talk|go|going|over|re|regarding|discuss|plan|finish|review|prep|practice|really|probably|definitely|in|person|online|here|house|place|room|library|cafe|food|snacks|cake|drinks|w|as|well|too|doesnt|dont|isnt|im|ill|lets)$/;
+export function peopleIn(text) {
+  const raw = (text.slice(0, 500).match(/(?:\b[Ww]ith\b|\b[Ww]\/|\b[Ww]\b)(.*)$/s) || [, ''])[1], found = [];
+  const stop = w => !/^\p{L}[\p{L}\p{M}'’-]+$/u.test(w) || NOT_NAMES.test(clean(w)) || NOT_IN_NAMES.test(clean(w)), big = w => /^\p{Lu}/u.test(w), up = w => w[0].toUpperCase() + w.slice(1);
+  for (const [n, part] of raw.replace(/\b([Aa]nd|[Ww]ith|[Mm]aybe|[Pp]lus|[Oo]ptionally|n)\b|\b[Ww]\/|[&+;:\n]|[.!?](?=\s|$)/g, ',').split(',').entries()) {
+    const words = part.trim().split(/\s+/).filter(Boolean); let i = 0;
+    while (i < words.length && /^(my|our|the|friends?|roommates?|classmates?|partners?|also|just|then|dr|prof|professor|ta|mr|mrs|ms)\.?$/i.test(words[i])) i++;
+    let j = i; while (j < words.length && !stop(words[j])) j++;
+    const run = words.slice(i, j).map(w => w.replace(/['’]s?$/, '')).filter(w => w.length > 1); if (!run.length || run.length > 6) continue;
+    if (n > 0 && !big(run[0]) && j < words.length && run.length > 1 && !/^(if|for|on|at|next)$/i.test(words[j])) continue; // "..., need it done by friday"
+    found.push(...(run.length === 2 && run.every(big) ? [run.join(' ')] : run.map(up))); // "Maya Chen" is one person, "maya leo sam" is three
+  }
+  return found.filter((w, i, a) => a.findIndex(x => clean(x) === clean(w)) === i).slice(0, 40);
+}
 function strangersIn(text, names) {
   const known = w => names.some(n => nameRe(n).test(w)), found = new Set();
   const raw = (text.slice(0, 500).match(/(?:\b[Ww]ith\b|\b[Ww]\/|\b[Ww]\b)(.*)$/s) || [, ''])[1];
@@ -409,7 +425,7 @@ export function parseCommand(text, names) {
   if (/^where\b|\bwhat (room|building|place)\b|\b(zoom|meet) link\b/.test(t)) return { type: 'where' };
   const who = namesIn(text, names);
   const adding = t.match(/^(?:pls |please |oh |actually )?(?:can (?:you|u|we) |could (?:you|we) |lets )?(?:also )?(?:add|invite|include)\b(.*)/);
-  if (adding) return { type: 'add', who, unknown: strangersIn('with ' + adding[1].replace(/\b(my|friend|roommate|classmate|too|as well|please|pls|to (it|this|the .*))\b/g, ' ').trim(), names) };
+  if (adding) return { type: 'add', who, named: peopleIn('with ' + adding[1].replace(/\b(to (it|this|the .*)|as well|too|please|pls)\b/g, ' ')), unknown: strangersIn('with ' + adding[1].replace(/\b(my|friend|roommate|classmate|too|as well|please|pls|to (it|this|the .*))\b/g, ' ').trim(), names) };
   if (who.length && /^(remove|drop|kick|uninvite|take off|skip)\b|\b(isnt|not) (coming|needed)\b|^(go )?without\b/.test(t)) return { type: 'remove', who };
   const mins = minutesIn(t);
   if (mins !== null && /\b(make it|instead|shorter|longer|only need|change (it )?to|can we do|could we do|cut it|need)\b/.test(t) && !/\blate\b/.test(t)) return { type: 'length', mins };

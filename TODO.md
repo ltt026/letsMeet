@@ -12,14 +12,17 @@ In order. Everything below this section is the longer list.
 4. [ ] Email Lilie about 2027 competition dates and small prototype funding
 5. [x] Decided and built in the demo: AI reads the organizer's first text, the organizer confirms the plan before anyone is texted, and each person picks which calendars count
 6. [ ] Build the kickoff questions (location, format, guests, times)
-7. [ ] Build the web link version, with the demo moved to `demo/`
+7. [x] Build the web link version, with the demo moved to `demo/` (on `web-app`)
+   - [ ] Pick a host and put it online
+   - [ ] Try it on real phones, including adding the invite
+   - [ ] Turn on AI with a key and a small spending cap
 8. [ ] Add usage limits and abuse protection before anything texts real people (see Limits and abuse)
 
 ## Ground rules for the web app
 
-- [ ] **Keep the demo.** Move it to `demo/` and leave it runnable. Never delete it. Commit `f2dd8ca` is a full working copy from before the web app.
-- [ ] Move `scheduler.js`, `parser.js`, `engine.js`, `calendar.js` and `cost.js` to `core/`, used by both the demo and the web app, so there's one copy of the logic
-- [ ] Keep the demo's tests running with everything else
+- [x] **Keep the demo.** It's in `demo/` and still runs. Never delete it. Commit `f2dd8ca` is a full working copy from before the web app.
+- [x] Move `scheduler.js`, `parser.js`, `engine.js`, `calendar.js` and `cost.js` to `core/`, used by both the demo and the web app, so there's one copy of the logic
+- [x] Keep the demo's tests running with everything else
 
 ## Kickoff: what the bot asks the organizer
 
@@ -59,7 +62,7 @@ Read as much as possible from the first text, then ask only for what's missing, 
 ## Calendars and accounts
 
 - [ ] Accounts and a database
-- [ ] Store chat messages as their own rows instead of inside the plan, so a plan stays small to load and save
+- [x] Measured storing messages separately: not worth it. A 30-person plan is 62 KB and loads in under a millisecond
 - [ ] Connect Google and Apple calendars once, before the first plan, storing only busy times
 - [ ] Keep the numbered list for anyone who hasn't connected
 
@@ -81,7 +84,7 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 
 ## Getting it to people
 
-- [ ] Web link people can answer from any phone
+- [x] Web link people can answer from any phone
 - [ ] App Clip on the same link
 - [ ] Real texting, with consent and STOP handled by the provider too
 - [ ] Privacy policy
@@ -98,7 +101,7 @@ How it should be stored is in [docs/DATA.md](docs/DATA.md).
 
 - [x] Add someone by texting their name and number, at any point in a plan
 - [x] Numbers never go to AI, and STOP blocks the number, not the name
-- [ ] Join link for people the organizer has no number for
+- [x] Join link for people the organizer has no number for
 - [ ] Pick one person from the phone's contacts in the iPhone app, without uploading the address book
 - [ ] Verify numbers by code before showing anyone their data
 - [ ] Delete numbers that were never used, and everything about a person on request
@@ -112,7 +115,7 @@ Must be in place before real texting goes live, since every text and AI read cos
 - [x] Daily AI limits in the shared logic: 20 per person, 40 per chat. Cancelling, starting over or adding people doesn't reset them
 - [ ] Count those limits on the server by verified phone number, plus a daily limit per organizer across all their chats and one for the whole service
 - [ ] Same for texts sent
-- [ ] Keep API keys on the server only
+- [x] Keep API keys on the server only
 - [ ] Make the AI useless for anything else: the server builds the prompt and accepts only a short text from a verified number in an active plan, caps the answer's length, and returns only checked times, never the model's words. (The demo already never shows what the model writes to guests)
 - [ ] No public "ask AI" address of any kind, and alerts when one number or plan uses far more than usual
 
@@ -127,7 +130,7 @@ Must be in place before real texting goes live, since every text and AI read cos
 
 **Attacks**
 - [ ] Limit sign-ups, code requests and web link visits per device and address
-- [ ] Hard-to-guess web links that expire, and never show one guest's calendar to another
+- [x] Hard-to-guess web links that expire, and never show one guest's calendar to another
 - [ ] Check that incoming texts really come from the texting provider
 - [ ] Block texts to premium-rate and unexpected countries, a common way to run up bills
 - [ ] Keep testing texts that try to give the AI orders

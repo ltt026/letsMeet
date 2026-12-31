@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { decide, openings, statusAt } from '../scheduler.js';
+import { decide, openings, statusAt } from '../core/scheduler.js';
 const H = 36e5, P = (id, o = {}) => ({ id, required: true, calendar: [], said: [], ...o });
 const say = (kind, a, b, firm = true) => ({ kind, start: a * H, end: b * H, firm });
 const W = [{ start: 9 * H, end: 13 * H }];
