@@ -30,15 +30,30 @@ async function understand(text, p, run) {
   const { reply, ai } = bot.understand(run, p, text);
   if (!ai) return [reply, reply.numbers ? 'Last reply: unclear again, so the bot asked for numbers instead of paying for more AI.' : 'Last reply: read by plain rules, no AI.'];
   if (!sample) return [reply, "Last reply: needed AI, but Claude isn't available here, so this is the rules' best guess."];
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000), prompt = buildPrompt(text, { ...bot.context(run, p), history: p.chat.slice(0, -1) });
   let raw;
-  try { raw = await sample.json(prompt, { modelTier: 'quick', signal: stop.signal }); }
-  catch (e) { if (e?.code === 'not_granted') sample = null; return [reply, "Last reply: Claude couldn't be reached, so this is the rules' best guess."]; }
-  finally { clearTimeout(timer); }
-  bot.usedAI(run, p); // counted even if the answer is unusable, because the API would bill it
-  spent = cost.plus(spent, cost.usage(prompt, JSON.stringify(raw) ?? '')); store('ai-spent', spent);
+  try { raw = await askClaude(buildPrompt(text, { ...bot.context(run, p), history: p.chat.slice(0, -1) })); } catch { return [reply, "Last reply: Claude couldn't be reached, so this is the rules' best guess."]; }
+  bot.usedAI(run, p);
   try { return [checkReply(raw), "Last reply: the rules weren't sure, so Claude read it."]; }
   catch { return [reply, "Last reply: Claude's answer wasn't usable, so this is the rules' best guess."]; }
+}
+
+// The organizer's first text, or a change to it. AI reads it, because a mistake here reaches everyone.
+async function readPlan(text, run) {
+  const { rules, ai, prompt, check } = bot.readPlan(run, text), guess = "so this is the rules' reading. Check it closely.";
+  if (!ai) return [rules, `Plan: used up its AI reads, ${guess}`];
+  if (!sample) return [rules, `Plan: Claude isn't available here, ${guess}`];
+  let raw;
+  try { raw = await askClaude(prompt); } catch { return [rules, `Plan: Claude couldn't be reached, ${guess}`]; }
+  run.planAI++;
+  try { return [check(raw), 'Plan: Claude read it.']; } catch { return [rules, `Plan: Claude's answer wasn't usable, ${guess}`]; }
+}
+async function askClaude(prompt) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
+  try {
+    const raw = await sample.json(prompt, { modelTier: 'quick', signal: stop.signal });
+    spent = cost.plus(spent, cost.usage(prompt, JSON.stringify(raw) ?? '')); store('ai-spent', spent); // counted even if it's unusable, because the API would bill it
+    return raw;
+  } catch (e) { if (e?.code === 'not_granted') sample = null; throw e; } finally { clearTimeout(timer); }
 }
 
 async function send(text, ready) {
@@ -46,17 +61,21 @@ async function send(text, ready) {
   if (!text || reading.has(id)) return;
   $('msg').value = drafts[id] = ''; delete off[id];
   if (ready) { bot.addMine(s, id, text); lastReader = 'Last reply: tapped, nothing to read.'; bot.reply(s, id, ready); return draw(); }
-  if (bot.route(s, id, text) === 'done') { lastReader = 'Last text: a command, no AI.'; return draw(); }
+  const next = bot.route(s, id, text);
+  if (next === 'done') { lastReader = 'Last text: a command, no AI.'; return draw(); }
   reading.add(id); draw();
-  const [r, note] = await understand(text, p, run);
+  const [r, note] = await (next === 'plan' ? readPlan(text, run) : understand(text, p, run));
   if (run !== s) return; // started over while reading
-  lastReader = note; reading.delete(id); bot.reply(s, id, r); draw();
+  lastReader = note; reading.delete(id);
+  if (next === 'plan') bot.startPlan(s, r); else bot.reply(s, id, r);
+  draw();
 }
 
 function load(c) {
   // Edge cases always use the sample calendars, or they'd stop matching their names.
   fresh(makeCast(monday()).map(p => ({ ...p, connected: !c.off })));
-  bot.route(s, 'alex', c.first || FIRST);
+  bot.route(s, 'alex', c.first || FIRST); bot.startPlan(s, bot.readPlan(s, c.first || FIRST).rules);
+  if (!c.unchecked) bot.confirmPlan(s);
   for (const x of c.steps) {
     if (x === 'skip') bot.tick(s);
     else if (bot.route(s, ...x) === 'read') bot.reply(s, x[0], bot.understand(s, person(s, x[0]), x[1]).reply);
@@ -73,6 +92,7 @@ function status(p) {
   if (!p.invited) return 'Not in it';
   if (p.out) return "Can't come";
   if (s.phase === 'cancelled') return 'Cancelled';
+  if (s.phase === 'confirm') return p.organizer ? 'Check the plan' : 'Waits for Alex';
   if (p.organizer && s.decisions.length) return 'Decision needed';
   if (s.move?.ids.includes(p.id)) return 'Asked to move';
   if (s.locked !== null) return { no: 'Busy then', unknown: 'Not confirmed' }[statusAt(p, s.locked, s.length)] || 'Coming';
@@ -82,6 +102,7 @@ function status(p) {
 function chips(p) {
   if (p.stopped) return ['START'];
   if (s.phase === 'start' || s.phase === 'cancelled' || s.phase === 'done' || reading.has(p.id)) return [];
+  if (s.phase === 'confirm') return p.organizer ? bot.PLAN_BUTTONS : [];
   const q = p.organizer && bot.question(s);
   if (q) return q.text.slice(1);
   if (!p.invited) return ['can i come'];
@@ -99,6 +120,7 @@ function headline() {
   if (s.phase === 'start') return ['No plan yet', "Waiting for Alex's first text."];
   if (s.phase === 'cancelled') return ['Cancelled', 'Everyone who was texted has been told.'];
   if (s.phase === 'done') return ['All done', 'The meeting has happened.'];
+  if (s.phase === 'confirm') return ['No plan yet', 'Waiting for Alex to check the plan. Nobody else has been texted.'];
   if (s.phase === 'organizer') return ['No plan yet', `Waiting for Alex's times.${s.people.some(p => !p.organizer && p.heard) ? '' : ' Nobody else has been texted.'}`];
   if (s.move) return [label(s.locked), `Checking ${label(s.move.start)} with ${s.move.ids.map(i => person(s, i).name).join(', ')}. This time stays on until they agree.`, s.locked];
   if (s.locked !== null) return [label(s.locked), decide ? 'Locked, but Alex has something to decide.' : `Locked in after ${s.texts} texts from the group.`, s.locked];
@@ -107,7 +129,7 @@ function headline() {
   return [start === null ? 'No plan yet' : label(start), `In front so far. ${decide ? 'Alex has something to decide.' : quiet.length ? `Waiting on ${quiet.join(', ')}.` : ''}`, start];
 }
 const nothingYet = p => s.phase === 'start' ? (p.organizer ? 'Send the text below to start.' : `${p.name} hasn't been texted yet. Start from Alex's phone.`)
-  : !p.invited ? `${p.name} isn't on this one, but can still text the bot.` : s.phase === 'organizer' ? `Nothing yet. ${p.name} gets a text once Alex is done.` : `The bot hasn't texted ${p.name}, because no answer could change the plan.`;
+  : !p.invited ? `${p.name} isn't on this one, but can still text the bot.` : ['confirm', 'organizer'].includes(s.phase) ? `Nothing yet. ${p.name} gets a text once Alex is done.` : `The bot hasn't texted ${p.name}, because no answer could change the plan.`;
 
 // The open times, all on by default: turn off what's wrong, send once.
 function picker(p) {
@@ -171,10 +193,10 @@ function draw() {
   const [head, line, start] = headline(), words = { yes: 'said yes', maybe: 'can, would rather not', no: 'not free', unknown: 'no answer yet' };
   $('time').textContent = head; $('state').textContent = line;
   $('know').replaceChildren(...(start == null ? [] : s.people.filter(q => q.invited)).map(q => { const li = el('li'); li.append(el('span', q.name + (q.required ? '' : ' (optional)')), el('span', q.out ? "can't come" : words[statusAt(q, start, s.length)])); return li; }));
-  $('skip').disabled = reading.size > 0 || (!['organizer', 'asking', 'stuck'].includes(s.phase) && !s.decisions.length);
+  $('skip').disabled = reading.size > 0 || (!['confirm', 'organizer', 'asking', 'stuck'].includes(s.phase) && !s.decisions.length);
   $('cost').textContent = cost.money(cost.dollars(spent));
   $('calls').textContent = `${spent.calls} AI ${spent.calls === 1 ? 'call' : 'calls'} counted in this browser. Estimate at ${cost.RATE.model} API prices.${spent.calls ? ` 1,000 calls like these: about ${cost.money(cost.dollars(spent) / spent.calls * 1000)}.` : ''}`;
-  $('reader').textContent = lastReader || "AI is only used when plain rules can't read a text, at most once per question.";
+  $('reader').textContent = lastReader || "AI reads Alex's plan, and any reply plain rules can't.";
   if ($('caldet').open) drawCalendars();
   if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || (inPhone ? $('msg') : null))?.focus({ preventScroll: true });
 }
@@ -188,17 +210,17 @@ async function addFiles(c, files) {
     try {
       const r = busyFromICS(await f.text(), bot.at(m, 0, 0), bot.at(m, 5, 0)), name = r.title || f.name.replace(/\.ics$/i, ''), entry = { name, on: true, events: r.busy };
       c.calendars = c.calendars.filter(k => k.name !== 'Sample'); // their own calendars replace the made-up one
-      const same = c.calendars.findIndex(k => k.name === name); // importing the same calendar again refreshes it
-      same < 0 ? c.calendars.push(entry) : c.calendars[same] = entry;
+      const same = c.calendars.findIndex(k => k.name === name); // importing the same calendar again refreshes it, and keeps their choice
+      if (same < 0) { entry.on = !/holiday|birthday|family|shared|contacts/i.test(name); c.calendars.push(entry); } else c.calendars[same] = { ...entry, on: c.calendars[same].on };
       said.push(`${name}: ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} next week.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}${r.strange.length ? ` I don't know the time zone "${r.strange[0]}", so some hours may be off.` : ''}`);
     } catch { said.push(`Couldn't read ${f.name}. It needs to be an .ics calendar file.`); }
   }
-  notes = { [c.id]: said.join(' ') }; recount(c);
+  notes = { [c.id]: `${said.join(' ')} Tick the ones that should make ${c.name} busy.` }; recount(c);
 }
 function drawCalendars() {
   $('cals').replaceChildren(...cast.map(c => {
     const d = el('div', null, 'cal'), used = person(s, c.id);
-    d.append(el('b', c.name));
+    d.append(el('b', c.name)); if (c.calendars.length > 1) d.append(el('p', 'Which of these count?'));
     c.calendars.forEach((k, i) => { const l = el('label'), box = el('input'); box.type = 'checkbox'; box.checked = k.on; box.dataset.k = `cal-${c.id}-${i}`; box.onchange = () => { k.on = box.checked; notes = {}; recount(c); }; l.append(box, ' ' + (k.name === 'Sample' ? 'Sample calendar' : k.name)); d.append(l); });
     const pick = el('label', 'Add .ics files', 'file'), file = el('input');
     file.type = 'file'; file.multiple = true; file.accept = '.ics,text/calendar'; file.id = 'ics-' + c.id; file.dataset.k = file.id; file.setAttribute('aria-label', `Add calendar files for ${c.name}`);

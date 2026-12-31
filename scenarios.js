@@ -1,6 +1,8 @@
 // Edge cases you can load with one tap. Each step is [who, message], or 'skip' to let hours pass, or 'yes'/'no' for the organizer's decision.
 export const FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can';
 export const SCENARIOS = [
+  { name: 'Alex checks the plan first', see: 'alex', unchecked: true, steps: [] },
+  { name: 'A surprise party', see: 'alex', unchecked: true, first: '1 hr call w/ Leo and Sam to plan mayas bday, she cannot know', steps: [] },
   { name: 'Someone never answers', see: 'alex', steps: [['alex', 'yes'], ['maya', 'yes'], 'skip', 'skip'] },
   { name: 'Only an optional person is silent', see: 'alex', off: true, steps: [['alex', 'thurs after 6'], ['maya', 'yes'], ['leo', 'yes'], 'skip', 'skip'] },
   { name: 'The organizer goes quiet', see: 'alex', steps: ['skip'] },
