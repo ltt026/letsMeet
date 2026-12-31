@@ -1,22 +1,22 @@
 # To do
 
-Things to actually build, roughly in order inside each section. The current version is a simulation.
+Things to actually build, roughly in order inside each section. What's built and what isn't proven yet is at the top of the [README](README.md).
 
 ## Next up
 
 In order. Everything below this section is the longer list.
 
-1. [ ] Try the overnight preview, then merge `overnight` into `main` and update the original demo
+1. [ ] Set up free texting and do one fake plan with a second phone ([docs/TEST.md](docs/TEST.md))
 2. [ ] Add a way to save replies from the demo, with the person's okay, along with what the bot understood and what was right
-3. [ ] Test with 3 to 5 friends and note where they get stuck
+3. [ ] Run 3 to 5 real plans with friends and note where they get stuck
 4. [ ] Email Lilie about 2027 competition dates and small prototype funding
 5. [x] Decided and built in the demo: AI reads the organizer's first text, the organizer confirms the plan before anyone is texted, and each person picks which calendars count
 6. [ ] Build the kickoff questions (location, format, guests, times)
-7. [x] Build the web link version, with the demo moved to `demo/` (on `web-app`)
+7. [x] Build the web link version, with the demo moved to `demo/` 
    - [ ] Pick a host and put it online
    - [ ] Try it on real phones, including adding the invite
    - [ ] Turn on AI with a key and a small spending cap
-8. [ ] Add usage limits and abuse protection before anything texts real people (see Limits and abuse)
+8. [ ] Finish the limits and abuse list before it goes public. The basics are in, enough for a test with friends
 
 ## Ground rules for the web app
 
@@ -116,6 +116,7 @@ How it should be stored is in [docs/DATA.md](docs/DATA.md).
 - [x] Texts, through Linq (needs trying for real)
 - [x] Email updates (needs trying for real)
 - [ ] Replying to emails
+- [ ] Texts from our own Mac with `imsg`, if it works on the current macOS
 - [ ] GroupMe bot
 - [ ] Slack app, for clubs, labs and project teams
 - [ ] Discord bot
@@ -131,7 +132,7 @@ Must be in place before real texting goes live, since every text and AI read cos
 - [ ] Hard monthly caps on AI and texting, with an alert at half. At the cap, AI turns off and the plain rules take over
 - [x] Daily AI limits in the shared logic: 20 per person, 40 per chat. Cancelling, starting over or adding people doesn't reset them
 - [ ] Count those limits on the server by verified phone number, plus a daily limit per organizer across all their chats and one for the whole service
-- [ ] Same for texts sent
+- [x] Daily limits on texts and emails sent, for the whole service
 - [x] Keep API keys on the server only
 - [ ] Make the AI useless for anything else: the server builds the prompt and accepts only a short text from a verified number in an active plan, caps the answer's length, and returns only checked times, never the model's words. (The demo already never shows what the model writes to guests)
 - [ ] No public "ask AI" address of any kind, and alerts when one number or plan uses far more than usual
@@ -146,9 +147,9 @@ Must be in place before real texting goes live, since every text and AI read cos
 - [ ] Don't pass on links or abusive text in names, titles, places or "running late" messages
 
 **Attacks**
-- [ ] Limit sign-ups, code requests and web link visits per device and address
+- [x] Limit new plans, joins and new emails per address
 - [x] Hard-to-guess web links that expire, and never show one guest's calendar to another
-- [ ] Check that incoming texts really come from the texting provider
+- [x] Check that incoming texts really come from the texting provider
 - [ ] Block texts to premium-rate and unexpected countries, a common way to run up bills
 - [ ] Keep testing texts that try to give the AI orders
 - [ ] Log what hit a limit without storing message contents, and have one switch that stops all sending
@@ -156,8 +157,8 @@ Must be in place before real texting goes live, since every text and AI read cos
 ## Scheduling gaps
 
 - [ ] More than one plan at a time
-- [ ] This week, weekends and later weeks
-- [ ] Different time zones
+- [x] This week, weekends and later weeks
+- [ ] Different time zones: guests are told which zone the times are in, but can't see them in their own
 - [ ] Repeating meetings
 - [ ] Guests bringing someone
 

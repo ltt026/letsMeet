@@ -2,7 +2,12 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
-## 31 December 2026: real texts and email, on `web-app`
+## 31 December 2026: everything is on `main`
+
+- `main` now has the web version, any dates, texting and email. Before this it only had the first demo.
+- The README says plainly what works and what hasn't been tried for real.
+
+## 31 December 2026: real texts and email
 
 Why: with only a link, people had to keep the page open or keep checking it. Hearing about it, and answering in your own words, is the point of this app.
 
@@ -20,7 +25,7 @@ Why: with only a link, people had to keep the page open or keep checking it. Hea
 
 **Not tested yet**: Linq's real service and real Gmail. Both were tested against stand-ins built from their documentation.
 
-## 31 December 2026: plans on any date, on `web-app`
+## 31 December 2026: plans on any date
 
 **New**
 - Plans can cover any dates in the next year, up to 62 days each: "tomorrow night", "this weekend", "jan 15, 18 or 20", "fridays in march after 6". With no date, the link version looks at the next 7 days.
@@ -41,7 +46,7 @@ Why: with only a link, people had to keep the page open or keep checking it. Hea
 
 **Not tested yet**: the changed AI prompts against live AI. The earlier accuracy numbers were measured before dates existed.
 
-## 31 December 2026: a real web version, on `web-app`
+## 31 December 2026: a real web version
 
 **New**
 - `web/`: a working server. The organizer says what they're planning, approves it, and gets one link for the group chat. Everyone else picks their name and answers. No accounts, phone numbers or packages.
@@ -65,7 +70,7 @@ Why: with only a link, people had to keep the page open or keep checking it. Hea
 
 **Not tested yet**: real phones, live AI on the server, the `Dockerfile`, or a real host.
 
-## 31 December 2026: adding people by number, on `overnight`
+## 31 December 2026: adding people by number
 
 - Adding someone the bot has no number for no longer stalls the plan.
 - Numbers never go to AI, and STOP blocks the number, not the name.

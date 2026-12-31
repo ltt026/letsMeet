@@ -6,7 +6,7 @@ For up to 20 people, on your laptop, with nothing to pay. About 20 minutes to se
 
 ## Set up
 
-1. Get the code: `git clone -b web-app https://github.com/ltt026/letsMeet && cd letsMeet && cp .env.example .env`
+1. Get the code: `git clone https://github.com/ltt026/letsMeet && cd letsMeet && cp .env.example .env`
 2. Get a number: `npm install -g @linqapp/cli`, then `linq signup`. `linq tokens` manages your key. Put the key and number in `.env` as `LINQ_API_KEY` and `LINQ_NUMBER`.
 3. Give your laptop a public address and leave it running: `brew install cloudflared`, then `cloudflared tunnel --url http://localhost:3000`. Put the address it prints in `.env` as `PUBLIC_URL`.
 4. Tell Linq where to send texts: `npm run text-setup`. Put the secret it prints in `.env`.
