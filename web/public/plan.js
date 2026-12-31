@@ -77,11 +77,22 @@ function draw() {
   });
   $('chips').replaceChildren(...v.chips.map(c => button(c, () => say(c))));
   if (low || had !== v.chat.length) box.scrollTop = 1e7; // after the buttons, which change how much room is left
+  drawMail();
   $('group').hidden = !v.people.length; $('drop').hidden = !v.organizer;
   $('people').replaceChildren(...v.people.map(p => { const li = el('li'); li.append(el('span', p.name + (p.needed ? '' : ' (optional)')), el('span', p.status, 'soft'));
     if (v.organizer && p.opened) { const r = button('Reset', () => { if (r.dataset.sure) act('reset', { person: p.id }); else { r.dataset.sure = 1; r.textContent = `Let someone else be ${p.name}?`; } }, 'small'); r.setAttribute('aria-label', `Reset who is answering as ${p.name}`); li.append(r); } return li; }));
 }
 
+$('textMe').onclick = () => { $('textNote').textContent = `If Messages didn't open, text "${v.texts.body}" to ${v.texts.number}.`; };
+function drawMail() {
+  $('byText').hidden = !v.texts || v.ended; if (v.texts) $('textMe').href = `sms:${v.texts.number}?&body=${encodeURIComponent(v.texts.body)}`; // works on iPhone and Android
+  $('mail').hidden = v.email === null; if (v.email === null || document.activeElement === $('email')) return;
+  $('email').value = v.email; $('mailStop').hidden = !v.email; $('mailLabel').textContent = v.email ? 'Emails go to' : 'Email me when it needs me';
+  $('mailNote').textContent = v.email ? "You can close this page. I'll email you if there's a question or a time is set." : 'Then you can close this page. Nobody else sees your address.';
+}
+async function setMail(email) { $('email').blur(); try { v = await post('email', { email }); draw(); } catch (e) { $('mailNote').textContent = e.message; } }
+$('mail').onsubmit = e => { e.preventDefault(); if ($('email').value.trim()) setMail($('email').value); };
+$('mailStop').onclick = () => setMail('');
 $('send').onclick = async () => {
   const url = location.origin + base;
   try { if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ text: `When can you do ${v.title.toLowerCase()}? Tap what works:`, url }); else { await navigator.clipboard.writeText(url); $('shared').textContent = 'Link copied'; } }
@@ -97,7 +108,7 @@ $('ics').onchange = async () => {
 $('device').onclick = async () => { try { const { token } = await post('link'), url = `${location.origin}${base}#${token}`; try { await navigator.clipboard.writeText(url); $('moreNote').textContent = 'Copied. Anyone with this link can answer as you, so keep it to yourself.'; } catch { $('moreNote').textContent = url; } } catch (e) { $('moreNote').textContent = e.message; } };
 $('drop').onclick = async () => { const b = $('drop'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete it for good'; return; } try { await post('delete'); clearTimeout(timer); note('Deleted.'); } catch (e) { $('moreNote').textContent = e.message; } };
 
-const token = location.hash.slice(1);
-if (token) { history.replaceState(null, '', base); await post('enter', { token }).catch(() => {}); }
+const [token, stop] = location.hash.slice(1).split('.');
+if (token) { history.replaceState(null, '', base); await post('enter', { token }).catch(() => {}); if (stop === 'stop') await post('email', { email: '' }).catch(() => {}); }
 await load().catch(e => { if (!e.status) note("Couldn't connect. Reload to try again."); });
 again();

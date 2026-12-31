@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../web/app.js';
 import { makeAI } from '../web/ai.js';
 import { openStore } from '../web/store.js';
-import { peopleIn } from '../core/parser.js';
+import { peopleIn, quick } from '../core/parser.js';
 import { toPlan, toReal } from '../core/zone.js';
 process.env.TZ = 'UTC';
 const PLAN = '1 hr project meeting with Maya and Leo, and Sam if he can', HOUR = 36e5, START = Date.UTC(2026, 11, 30, 18);
@@ -41,6 +41,7 @@ describe('A plan by link', () => {
   test('adding a person later needs only a name, and numbers are not kept', async () => { const w = world(); await w.ready(); await w.say(w.alex, 'add Priya 713-555-0134'); const s = w.store.plan(w.id).s; assert.ok(s.people.some(p => p.name === 'Priya' && p.invited)); assert.doesNotMatch(JSON.stringify(s), /555-?0134/); });
   test('names are found however they are written', () => { for (const [t, n] of [['dinner with maya leo and sam', 'Maya Leo Sam'], ['with Maya Chen and Leo', 'Maya Chen Leo'], ['call w/ maya next week, need it done by friday', 'Maya'], ['meet with the group', ''], ['with Bob if he can, and Tim', 'Bob Tim'], ['study with my friend priya for the midterm', 'Priya']]) assert.equal(peopleIn(t).join(' '), n, t); });
   test("answering \"Who's it with?\" with just names", async () => { const w = world(); await w.start('1 hr dinner thursday'); await w.say(w.alex, 'maya and leo'); assert.match(last(await w.see(w.alex)), /Thu Dec 31\nNeed: Maya and Leo/); });
+  test('everyday ways to say yes', () => { for (const t of ['yep works', 'yup that works', 'ok works for me', 'yeah it works', 'sure that works', 'yes both work']) assert.equal(quick(t, [{ day: 1, from: 9, to: 10 }])?.intent, 'yes', t); });
   test('the same text sent twice counts once', async () => { const w = world(); await w.ready(); const m = await w.join('Maya'); await w.say(m, 'thursday after 7', 'k1'); const n = (await w.see(m)).chat.length; await w.say(m, 'thursday after 7', 'k1'); assert.equal((await w.see(m)).chat.length, n); });
   test('answering an old list is refused, not misread', async () => { const w = world(); await w.ready(); const m = await w.join('Maya'); assert.equal((await w.call(m, w.p + '/pick', { ask: 'old', on: [0] })).status, 409); });
   test('ten people answering at the same moment all count', async () => {
@@ -81,6 +82,25 @@ describe('Keeping people out', () => {
   test('tokens and addresses are never stored as they are', async () => { const w = world(); await w.ready(); const row = w.alex.cookie.slice(3); assert.equal(w.store.who(row, w.id), null); });
   test('deleting removes everything', async () => { const w = world(); await w.ready(); await w.call(w.alex, w.p + '/delete', {}); assert.equal(w.store.plan(w.id), undefined); assert.equal(w.store.claimed(w.id).size, 0); });
   test('plans go away 30 days after they end, not before', async () => { const w = world(); await w.start('dinner feb 20 with Maya'); await w.say(w.alex, 'yes'); w.t += 40 * 24 * HOUR; await w.app.sweep(); assert.ok(w.store.plan(w.id)); w.t = Date.UTC(2027, 2, 25); await w.app.sweep(); assert.equal((await w.call({}, w.p + '/state')).status, 404); });
+});
+describe('Email', () => {
+  const box = () => { const sent = [], mail = async m => { sent.push(m); }; return { sent, w: world({ mail, publicUrl: 'https://lm.test' }) }; };
+  const later = async (w, ms = 60e3) => { w.t += ms; await w.app.mailOut(); };
+  const withMaya = async () => { const { sent, w } = box(); await w.ready(); const m = await w.join('Maya'); await w.see(m); await w.call(m, w.p + '/email', { email: 'Maya@Rice.edu' }); return { sent, w, m }; };
+  test('answer once, close the page, and get the final time with the invite', async () => {
+    const { sent, w, m } = await withMaya(); await w.pick(m); await later(w); assert.equal(sent.length, 0, 'nothing for what she already saw');
+    const l = await w.join('Leo'); await w.pick(l); await w.say(w.alex, 'lock it in now'); await later(w, 10e3); assert.equal(sent.length, 0, 'waits in case she is looking'); await later(w);
+    assert.equal(sent.length, 1); assert.equal(sent[0].to, 'maya@rice.edu'); assert.match(sent[0].subject, /^Project meeting: Thu Dec 31 at|^Project meeting: /); assert.match(sent[0].ics, /METHOD:PUBLISH/); assert.match(sent[0].text, /Locked in/);
+    await later(w, HOUR); assert.equal(sent.length, 1, 'only once');
+  });
+  test('the button signs them in on any device', async () => { const { sent, w, m } = await withMaya(); await w.pick(m); await w.say(w.alex, 'cancel'); await later(w); assert.match(sent[0].subject, /cancelled/); const token = /#([\w-]+)/.exec(sent[0].text)[1], phone = {}; await w.call(phone, w.p + '/enter', { token }); assert.equal((await w.see(phone)).me, 'Maya'); });
+  test('someone watching the page gets no email', async () => { const { sent, w, m } = await withMaya(); await w.say(w.alex, 'cancel'); await w.see(m); await later(w); assert.equal(sent.length, 0); });
+  test('a nudge goes out by email', async () => { const { sent, w } = await withMaya(); w.t += 26 * HOUR; await w.app.sweep(); await later(w); assert.match(sent[0].subject, /needs your answer/); assert.match(sent[0].text, /Quick nudge/); });
+  test('stops after three that nobody opens', async () => { const { sent, w, m } = await withMaya(); await w.pick(m); for (let i = 0; i < 6; i++) { await w.say(w.alex, i % 2 ? 'make it 1 hr' : 'make it 45 min'); await later(w); } assert.ok(sent.length <= 3, String(sent.length)); });
+  test('stop means stop, addresses stay private, and bad ones are refused', async () => { const { sent, w, m } = await withMaya(); assert.doesNotMatch(JSON.stringify(await w.see(w.alex)), /rice\.edu/); for (const email of ['x', 'a@b', 'a b@c.com', 'a@b.com\r\nBcc: x@y.com']) assert.equal((await w.call(m, w.p + '/email', { email })).status, 400, email); await w.call(m, w.p + '/email', { email: '' }); await w.say(w.alex, 'cancel'); await later(w); assert.equal(sent.length, 0); });
+  test('one inbox can only get so many a day', async () => { const sent = [], w = world({ mail: async m => { sent.push(m); }, limits: { emailsPerInbox: 4 } }); for (let i = 0; i < 9; i++) { await w.ready(); const m = await w.join('Maya'); await w.see(m); await w.call(m, w.p + '/email', { email: 'victim@x.com' }); await w.say(w.alex, 'cancel'); await later(w); } assert.equal(sent.length, 4); });
+  test('a mail server that is down is retried, not lost', async () => { let down = true; const sent = [], w = world({ mail: async m => { if (down) throw new Error('down'); sent.push(m); } }); await w.ready(); const m = await w.join('Maya'); await w.see(m); await w.call(m, w.p + '/email', { email: 'm@x.com' }); await w.say(w.alex, 'cancel'); await later(w); down = false; await later(w, 10 * 60e3); assert.equal(sent.length, 1); });
+  test('it is hidden when no mail account is set up', async () => { const w = world(); await w.ready(); assert.equal((await w.see(w.alex)).email, null); });
 });
 describe('Limits', () => {
   const counting = (answer = { intent: 'unclear', times: [] }) => { const ai = async () => { ai.n++; if (answer instanceof Error) throw answer; return answer; }; ai.n = 0; return ai; };

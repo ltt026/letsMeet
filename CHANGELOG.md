@@ -2,6 +2,24 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 31 December 2026: real texts and email, on `web-app`
+
+Why: with only a link, people had to keep the page open or keep checking it. Hearing about it, and answering in your own words, is the point of this app.
+
+**New**
+- **Texting, both ways** (`web/text.js`, through Linq). Start a plan by texting the bot, or open a link, tap "Answer by text" and send the message that opens. After that everything happens by text: questions, answers, nudges, changes and the final time.
+- **Email updates** (`web/mail.js`), for people who'd rather not text. One email when something needs them, with a button that signs them in. Replies to emails aren't read yet.
+- Both are off until they're set up in `.env`. Start from `.env.example`, and see `docs/TEST.md` for a free test with friends.
+
+**Safety**
+- Phone numbers aren't stored, only Linq's ID for each chat. Incoming texts have to be signed by Linq.
+- Limits on texts and emails per person, per plan and per day. Email stops after three that nobody opens.
+
+**Fixed**
+- "yep works" wasn't read as a yes.
+
+**Not tested yet**: Linq's real service and real Gmail. Both were tested against stand-ins built from their documentation.
+
 ## 31 December 2026: plans on any date, on `web-app`
 
 **New**

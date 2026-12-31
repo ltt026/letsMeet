@@ -102,14 +102,15 @@ It needs Node 22 and nothing else. The demo uses only the plain rules when run l
 | `core/zone.js` | Keeps each plan in its own time zone. |
 | `core/cost.js` | Estimates API cost. |
 | `demo/` | The simulated phones. |
-| `web/` | The real web version: `app.js` answers requests, `store.js` is the database, `ai.js` is the only place that calls AI. |
+| `web/` | The real web version: `app.js` answers requests, `store.js` is the database, `ai.js` is the only place that calls AI, `text.js` sends and receives texts, and `mail.js` sends email. |
 
 ## Where it stands
 
 - [x] Full conversation, simulated in the browser
 - [x] Calendar import and updating invites
 - [x] Web version: one link for the group chat, answered from each person's phone
-- [ ] Put online and tried by real people
+- [x] Real texts and email updates, so nobody has to keep a page open
+- [ ] Tried by real people ([how to run a small free test](docs/TEST.md))
 
 Next up: put it online, then connect live calendars. The order and costs are in [docs/LAUNCH.md](docs/LAUNCH.md), what changed is in [CHANGELOG.md](CHANGELOG.md), the full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
