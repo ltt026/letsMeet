@@ -1,9 +1,9 @@
 // Things that could happen in production. EDGE_CASES.md is generated from the names here: npm run cases
 import { test, describe } from 'node:test'; import assert from 'node:assert/strict';
-import * as bot from '../engine.js';
-import { read, checkPlan, checkReply, checkTimes, parseKickoff, parseCommand, minutesIn } from '../parser.js';
-import { makeCast } from '../cast.js'; import { statusAt } from '../scheduler.js'; import { busyFromICS } from '../calendar.js';
-import * as cost from '../cost.js';
+import * as bot from '../core/engine.js';
+import { read, checkPlan, checkReply, checkTimes, parseKickoff, parseCommand, minutesIn } from '../core/parser.js';
+import { makeCast } from '../demo/cast.js'; import { statusAt } from '../core/scheduler.js'; import { busyFromICS } from '../core/calendar.js';
+import * as cost from '../core/cost.js';
 import { deliver } from './play.js';
 const { person, label, question } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can';
 const go = (text = FIRST, edit = c => c) => { const s = bot.newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };
@@ -91,7 +91,7 @@ describe('Starting a plan', () => {
   test('odd lengths: 45 min, 1h30, 90 min, hour and a half', () => assert.deepEqual(['45 min', '1h30', '90 min', 'an hour and a half', '1.5 hrs', '2-hour'].map(minutesIn), [45, 90, 90, 90, 90, 120]));
   test('absurd length is capped', () => assert.equal(minutesIn('20 hours'), 240));
   test('organizer limits the days up front', () => { const s = go('1 hr dinner thurs after 8 with Maya and Leo'); assert.deepEqual(person(s, 'alex').asked.map(bot.spanLabel), ['Thu 8pm to 10pm']); });
-  test('asks for this week', () => { const s = go('1 hr meeting tomorrow with Maya'); assert.ok(all(s, 'alex').some(t => /only plan next week/.test(t))); });
+  test('asks for tomorrow', () => { const s = go('1 hr meeting tomorrow with Maya'); assert.ok(all(s, 'alex').some(t => /When: Sat Jan/.test(t)), all(s, 'alex').join('|')); });
   test('asks for a weekly meeting', () => { const s = go('weekly 1 hr sync with Maya'); assert.ok(all(s, 'alex').some(t => /can't do repeats/.test(t))); });
   test('someone other than the organizer texts first', () => { const s = bot.newState(makeCast(mon), mon); send(s, 'maya', 'hey'); assert.match(last(s, 'maya'), /scheduling bot/); assert.equal(s.phase, 'start'); });
   test('second plan while one is running', () => { const s = asked(); send(s, 'alex', '1 hr dinner with Sam'); assert.match(last(s, 'alex'), /one thing at a time/); assert.equal(s.title, 'Project meeting'); });

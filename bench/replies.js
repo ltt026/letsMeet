@@ -1,7 +1,7 @@
 // Scores how replies are read against labelled texts. node bench/replies.js dev|held [--show]
 // --prompts FILE writes the prompts for texts the rules pass on; --answers FILE scores a model's answers to them.
 // Each text goes through the real conversation, then the times saved are compared with the label.
-import { readFileSync, writeFileSync } from 'node:fs'; import { buildPrompt, checkReply, read } from '../parser.js'; import * as bot from '../engine.js'; import { makeCast } from '../cast.js'; import { BLOCK, statusAt } from '../scheduler.js';
+import { readFileSync, writeFileSync } from 'node:fs'; import { buildPrompt, checkReply, read } from '../core/parser.js'; import * as bot from '../core/engine.js'; import { makeCast } from '../demo/cast.js'; import { BLOCK, statusAt } from '../core/scheduler.js';
 const set = process.argv[2] || 'held', show = process.argv.includes('--show'), mon = bot.nextMonday(new Date(2026, 11, 30));
 const SETUPS = { A: [[3, 19, 22], [4, 15, 17]], B: [[0, 10, 13], [1, 14, 18], [2, 18, 21]], C: [[1, 18, 21]] };
 const rows = readFileSync(new URL(`replies-${set}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map(l => JSON.parse(l)), count = { right: 0, wrong: 0, ai: 0 }, by = {};

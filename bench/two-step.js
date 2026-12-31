@@ -1,7 +1,7 @@
 // Is it worth reading a text twice? Compares ways of combining the rules and two separate AI readings.
 // node bench/two-step.js FOLDER   (needs replies-1/2.jsonl and plans-1/2.jsonl: {"id":"held-0","answer":{...}} per line)
-import { existsSync, readFileSync } from 'node:fs'; import * as bot from '../engine.js'; import { checkPlan, checkReply, parseKickoff, read } from '../parser.js';
-import { makeCast } from '../cast.js'; import { BLOCK, statusAt } from '../scheduler.js';
+import { existsSync, readFileSync } from 'node:fs'; import * as bot from '../core/engine.js'; import { checkPlan, checkReply, parseKickoff, read } from '../core/parser.js';
+import { makeCast } from '../demo/cast.js'; import { BLOCK, statusAt } from '../core/scheduler.js';
 const dir = process.argv[2], show = process.argv.includes('--show'), mon = bot.nextMonday(new Date(2026, 11, 30)), lines = f => readFileSync(f, 'utf8').trim().split('\n').map(l => JSON.parse(l));
 const labels = f => lines(new URL(f, import.meta.url)), answers = f => existsSync(`${dir}/${f}`) ? new Map(lines(`${dir}/${f}`).map(o => [o.id, o.answer])) : new Map();
 const SETUPS = { A: [[3, 19, 22], [4, 15, 17]], B: [[0, 10, 13], [1, 14, 18], [2, 18, 21]], C: [[1, 18, 21]] }, NAMES = ['Maya', 'Leo', 'Sam', 'Priya', 'Jordan'];

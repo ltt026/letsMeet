@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>letsMeet</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta property="og:title" content="When can you meet?"><meta property="og:description" content="Tap the times that work. No sign-up."><link rel="stylesheet" href="/style.css"></head>
+<body><main id="note"><p id="noteText" role="status">Loading...</p></main>
+<main id="join" hidden><h1 id="ask"></h1><div class="card"><div id="named"><h2>Which one are you?</h2><div class="names" id="names"></div></div>
+<form id="other"><label><span id="otherLabel">Not listed? Add your name</span><input class="box" id="name" autocomplete="given-name" maxlength="30"></label><button class="plain">Continue</button></form><p class="err" id="joinErr" role="alert"></p></div></main>
+<main id="plan" hidden><div><p id="head"></p><p id="line"></p><p id="zone" class="soft"></p></div>
+<section id="share" class="card" hidden><h2>Send this to the group chat</h2><div class="row"><button class="main" id="send" type="button">Share link</button><span id="shared" role="status"></span></div></section>
+<section class="card" id="byText" hidden><h2>Do this by text instead</h2><p>Send the message that opens, and I'll text you from then on. You can close this page.</p><div class="row"><a class="main" id="textMe">Answer by text</a></div><p id="textNote" role="status"></p></section>
+<section class="phone" aria-label="Messages"><div id="chat" role="log" aria-live="polite" tabindex="0"></div><p id="err" class="err" role="alert"></p><div id="chips"></div><form id="say"><input id="msg" autocomplete="off" aria-label="Message" placeholder="Message" maxlength="500"><button id="go">Send</button></form></section>
+<form class="card" id="mail" hidden><label><span id="mailLabel">Email me when it needs me</span><input class="box" id="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label><div class="row"><button class="plain" id="mailGo">Save</button><button class="small" id="mailStop" type="button" hidden>Stop emails</button></div><p id="mailNote" role="status">You can close this page after that.</p></form>
+<section class="card" id="group"><h2>Who's in</h2><ul id="people"></ul></section>
+<details class="card" id="more"><summary>Calendar and other options</summary><p>Add a calendar file (.ics) and busy times get skipped. Your phone reads the file, and only the busy hours are sent, never event names.</p><label class="file">Add .ics files<input type="file" id="ics" multiple accept=".ics,text/calendar"></label><p id="icsNote" role="status"></p>
+<button class="small" id="device" type="button">Copy my private link for another device</button><button class="small" id="drop" type="button" hidden>Delete this plan for everyone</button><p id="moreNote" role="status"></p></details></main>
+<script type="module" src="/plan.js"></script></body></html>

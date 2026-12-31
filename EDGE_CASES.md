@@ -1,6 +1,6 @@
 # Edge cases
 
-237 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
+365 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -100,7 +100,7 @@
 - [x] odd lengths: 45 min, 1h30, 90 min, hour and a half
 - [x] absurd length is capped
 - [x] organizer limits the days up front
-- [x] asks for this week
+- [x] asks for tomorrow
 - [x] asks for a weekly meeting
 - [x] someone other than the organizer texts first
 - [x] second plan while one is running
@@ -313,3 +313,161 @@
 
 - [x] cancelling and replanning 500 times stays under the daily limit, then a new day starts
 - [x] one person cannot use the whole chat's share
+
+## Dates in a plan
+
+- [x] dinner with Maya
+- [x] dinner tomorrow with Maya
+- [x] dinner tonight with Maya
+- [x] dinner tomorrow night with Maya
+- [x] lunch today or tomorrow with Maya
+- [x] study this weekend with Maya
+- [x] study next weekend with Maya
+- [x] study sunday with Maya
+- [x] study saturday afternoon with Maya
+- [x] meeting next week with Maya
+- [x] meeting next week with Maya, not wednesday
+- [x] meeting next week with Maya, saturday works too
+- [x] meeting this week with Maya
+- [x] meeting next thursday with Maya
+- [x] meeting this friday with Maya
+- [x] the week after next with Maya
+- [x] meeting in two weeks with Maya
+- [x] call in 3 days with Maya
+- [x] call in the next 3 days with Maya
+- [x] a month from now with Maya
+- [x] call jan 15 with Maya
+- [x] call january 15th at 7 with Maya
+- [x] call 15 jan with Maya
+- [x] call 1/15 with Maya
+- [x] call 1/15-1/18 with Maya
+- [x] call on the 15th with Maya
+- [x] call the 15th or 16th with Maya
+- [x] trip planning feb 2-20 with Maya
+- [x] jan 28 to feb 3 with Maya
+- [x] between jan 5 and jan 9 with Maya
+- [x] jan 15, 18 or 20 with Maya
+- [x] call jan 15, 7 to 9pm with Maya
+- [x] call jan 15 7-9pm with Maya
+- [x] week of jan 18 with Maya
+- [x] sometime in february with Maya
+- [x] early feb with Maya
+- [x] mid february with Maya
+- [x] end of january with Maya
+- [x] next month with Maya
+- [x] fridays in march after 6 with Maya
+- [x] weekends in feb with Maya
+- [x] feb 2-20 after 7 with Maya
+- [x] before jan 10 with Maya
+- [x] after jan 10 with Maya
+- [x] dec 30 with Maya
+- [x] fri jan 15 with Maya
+- [x] 2 hr call jan 15 with Maya
+- [x] 1/2 hour call friday with Maya
+- [x] project due jan 20, meet next week with Maya
+- [x] may be a call with Maya
+- [x] a date that has the wrong weekday is flagged
+- [x] very long stretches are cut to two months
+- [x] what the plan form says reads back the same
+- [x] every day of a year reads back, whatever today is
+
+## Plans on any date
+
+- [x] a month out, start to finish
+- [x] dates in replies
+- [x] the exact format works with dates
+- [x] a long stretch offers days from all over it
+- [x] "thursday" over two weeks means both
+- [x] a guest asking for a day outside the plan goes to the organizer, and can win
+- [x] moving a set time to another week
+- [x] changing the dates keeps the hours
+- [x] a time that has gone by is caught
+- [x] "i'll know tomorrow" is not a time
+- [x] a text after every date has gone by
+- [x] "thursdays" keeps the hours of the plan
+- [x] months are not people
+- [x] AI fills in dates the rules missed, but never overrules them
+
+## The whole thing by text
+
+- [x] from the first text to everyone hearing the time
+- [x] a drop-out reaches everyone by text
+- [x] someone quiet gets a nudge by text
+- [x] answering on the page does not also text them the reply
+- [x] the next plan starts from the same chat, without asking their name again
+- [x] STOP works, and a stranger saying hi gets one short hello
+
+## Keeping texting safe
+
+- [x] unsigned, changed, or old webhooks are refused
+- [x] the same text delivered twice counts once
+- [x] a code works once, and a wrong one says so
+- [x] phone numbers are never stored
+- [x] group chats, receipts and junk are ignored
+- [x] if texting is down it tries again, and nothing is lost or doubled
+- [x] one phone can only send so many a day
+- [x] off unless it is fully set up
+
+## A plan by link
+
+- [x] from first text to locked, with names nobody typed a number for
+- [x] the link shows nothing until the plan is approved, and only names after that
+- [x] someone not listed waits for the organizer
+- [x] adding a person later needs only a name, and numbers are not kept
+- [x] names are found however they are written
+- [x] answering "Who's it with?" with just names
+- [x] everyday ways to say yes
+- [x] the same text sent twice counts once
+- [x] answering an old list is refused, not misread
+- [x] ten people answering at the same moment all count
+- [x] nobody answers: a nudge by day, then the organizer decides, then it stops
+- [x] checking for news is a 204 until something changes
+
+## Time zones
+
+- [x] there and back, including clock changes
+- [x] the invite has the real moment for a plan made in Houston
+- [x] tomorrow is worked out on the organizer's clock
+- [x] two plans in one week never share a calendar event
+
+## Calendars
+
+- [x] busy times are skipped, and only start and end are kept
+- [x] adding one before picking gives the organizer new times
+- [x] nonsense is ignored
+
+## Keeping people out
+
+- [x] a name can only be claimed once, until the organizer resets it
+- [x] nobody can join as the organizer
+- [x] guests cannot reset, delete, or see anyone's messages or ids
+- [x] no cookie, no talking
+- [x] a cookie from one plan does nothing in another
+- [x] other sites and other formats are refused
+- [x] a private link works on another device
+- [x] names are cleaned
+- [x] tokens and addresses are never stored as they are
+- [x] deleting removes everything
+- [x] plans go away 30 days after they end, not before
+
+## Email
+
+- [x] answer once, close the page, and get the final time with the invite
+- [x] the button signs them in on any device
+- [x] someone watching the page gets no email
+- [x] a nudge goes out by email
+- [x] stops after three that nobody opens
+- [x] stop means stop, addresses stay private, and bad ones are refused
+- [x] one inbox can only get so many a day
+- [x] a mail server that is down is retried, not lost
+- [x] it is hidden when no mail account is set up
+
+## Limits
+
+- [x] opening plan after plan cannot get past the address and daily AI caps
+- [x] one cap for the whole service, whatever the address
+- [x] with AI used up or down, the plain rules still finish a plan
+- [x] too many plans or messages
+- [x] huge messages are refused
+- [x] AI never sees phone numbers, and its words never reach anyone
+- [x] the AI caller sends the key, reads JSON out of the answer, and is off without a key
