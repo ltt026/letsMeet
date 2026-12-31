@@ -1,6 +1,6 @@
 # Edge cases
 
-160 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+237 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -145,6 +145,76 @@
 - [x] not mistaken for a yes: "i can come if my shift ends early"
 - [x] not mistaken for a yes: "i don't think i can make it"
 
+## Asking for a different time
+
+- [x] before it locks: Alex is asked, and the other times are still open to them
+- [x] Alex offers it: everyone gets the new option, and it can win
+- [x] Alex says no: they hear it and can still pick a listed time
+- [x] a time someone needed is busy: told so, with what that day does have
+- [x] no time named: asked for one, and the next text counts as the idea
+- [x] after it locks: the old time stays on until everyone agrees, then the same invite moves
+- [x] after it locks: one person says no, so it stays and everyone hears
+- [x] after it locks: someone ignores the move, so it stays
+- [x] Alex keeps the time: only the person who asked hears
+- [x] can't make it, but suggests another day: Alex hears both, and saying no leads to the usual choice
+- [x] Alex moves it himself: others are checked first, and "wed" for a 7pm meeting means around 7
+- [x] asking for a time that was already on the list just picks it
+- [x] naming a whole day respects their own calendar
+- [x] two people suggest different times
+- [x] changes their idea: only the latest is asked about
+- [x] suggesting something else while a move is being checked
+- [x] "can we do 30 min instead" is still about length
+
+## Alex checks the plan first
+
+- [x] the plan is shown and nobody else hears anything until he says yes
+- [x] "yes" approves it
+- [x] "yep looks good" approves it
+- [x] "looks right!" approves it
+- [x] "send it" approves it
+- [x] corrections update the plan and show it again
+- [x] "no" asks what to change instead of cancelling
+- [x] a correction it cannot read keeps the plan
+- [x] cancelling before approving: guests never hear, even one who texted the bot
+- [x] no names at first: the next text fills them in and keeps the rest
+- [x] a guest who opts out while the plan is waiting is taken off it
+
+## AI reads the plan
+
+- [x] a guest the AI made up is never invited
+- [x] "everyone" can include people not named
+- [x] a surprise stays a surprise even if the AI misses it
+- [x] nonsense lengths and hours are trimmed
+- [x] a plan in the wrong shape falls back to the rules
+- [x] changing one thing keeps guests it did not mention
+- [x] AI reads of the plan are capped
+
+## Using the bot as a free chatbot
+
+- [x] nothing the AI writes in reply to a guest is ever shown
+- [x] a place the organizer never wrote is dropped
+- [x] a long prompt is cut before it is ever sent
+
+## When Alex's changes can't be read
+
+- [x] second miss: he gets the plan as a form to fix
+- [x] the form is read exactly, without AI
+- [x] AI handing back the same plan counts as not understanding
+
+## Awkward minutes
+
+- [x] "until 9:15" never books past 9:15
+- [x] a 45-minute meeting locks and can be left and rejoined
+- [x] 50-minute length is kept, not rounded to an hour
+
+## Starting a plan, read honestly
+
+- [x] "not Wednesday" does not plan Wednesday
+- [x] the person a surprise is for is never texted
+- [x] lowercase stranger in a list is flagged
+- [x] "X told me" does not invite X
+- [x] corrected length wins
+
 ## Changes to the meeting
 
 - [x] organizer cancels before anyone was texted
@@ -192,7 +262,11 @@
 
 ## Keeping AI calls down
 
-- [x] one unclear reply cannot start a chain of AI calls
+- [x] confusing replies: two AI reads at most, then an exact format, then Alex is told, and it never loops
+- [x] the exact format is read without AI: "Thu 7pm-9pm"
+- [x] the exact format is read without AI: "thursday 7:30 pm - 9 pm; fri 3pm to 5pm"
+- [x] almost the exact format still goes to AI
+- [x] if AI is down, an unclear reply gets the exact format instead of a guess
 - [x] after the AI asks "so Friday?", a yes is free
 - [x] "no" to the AI's guess means wrong guess, not "no times work"
 - [x] small talk after it locks costs nothing
@@ -204,5 +278,38 @@
 
 - [x] 40-person group is planned quickly
 - [x] big groups get short texts, but the invite still lists everyone
-- [x] a normal plan makes no AI calls
+- [x] taps, numbers and a plain yes or no never use AI
 - [x] cost adds up correctly
+
+## Phone numbers
+
+- [x] common ways to write one
+- [x] numbers outside the US need a country code
+- [x] names around the number
+- [x] two people in one text
+- [x] times and dates are not numbers
+- [x] numbers are blanked before AI
+
+## Adding someone the bot has no number for
+
+- [x] during confirm: asks for the number, then adds them
+- [x] during asking: asks for the number, then adds them
+- [x] during locked: asks for the number, then adds them
+- [x] in the first text
+- [x] number already in the first text
+- [x] nobody is texted before the plan is approved
+- [x] the plan never waits for the number
+- [x] "skip priya" drops it
+- [x] a number missing its area code
+- [x] one bare number for two names is never guessed
+- [x] a number in an ordinary message adds nobody
+- [x] a number that's already Maya's
+- [x] guests cannot add people
+- [x] their first text says who gave the number and how to stop
+- [x] same when the plan is still being asked about
+- [x] after STOP, the number stays blocked under another name
+
+## Someone trying to burn through AI
+
+- [x] cancelling and replanning 500 times stays under the daily limit, then a new day starts
+- [x] one person cannot use the whole chat's share

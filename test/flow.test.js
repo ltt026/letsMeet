@@ -1,10 +1,11 @@
 import { statusAt } from '../scheduler.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { route, understand, newState, kickoff, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../engine.js';
+import { deliver } from './play.js';
+import { understand, newState, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../engine.js';
 import { makeCast } from '../cast.js'; import { SCENARIOS, FIRST } from '../scenarios.js';
 const mon = nextMonday(new Date(2026, 11, 30));
-const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); kickoff(s, text); return s; };
-const send = (s, id, text) => { if (route(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
+const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };
+const send = (s, id, text) => { if (deliver(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
 const last = (s, id) => person(s, id).chat.at(-1)?.text ?? '';
 const lockedAt7 = () => { const s = go(); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.equal(label(s.locked), 'Thu 7pm'); return s; };
 
@@ -27,7 +28,8 @@ test('a needed person drops out after it locks: organizer decides', () => {
   let s = lockedAt7(); send(s, 'leo', "can't make it anymore"); assert.equal(question(s).type, 'dropped'); assert.equal(label(s.locked), 'Thu 7pm');
   assert.match(last(s, 'maya'), /Leo can't make Thu 7pm anymore\. I've asked Alex/); decideFor(s, true); assert.match(last(s, 'maya'), /Leo can't make it\. Alex is keeping Thu 7pm/); assert.match(last(s, 'leo'), /going ahead without you/);
   s = lockedAt7(); send(s, 'leo', "can't make it anymore"); decideFor(s, false);
-  assert.equal(label(s.locked), 'Thu 8pm'); assert.match(last(s, 'maya'), /New time, was Thu 7pm/);
+  assert.notEqual(label(s.locked ?? 0), 'Thu 8pm', 'rebooked an hour later without asking Leo');
+  if (s.locked === null) send(s, 'leo', 'yes'); assert.notEqual(s.locked, null); assert.match(last(s, 'maya'), /New time, was Thu 7pm/);
 });
 test("can't come at all: organizer is asked, others keep answering, then it locks", () => {
   const s = go(); send(s, 'alex', 'yes'); send(s, 'leo', "i can't come at all"); assert.match(last(s, 'alex'), /Leo can't come at all/);

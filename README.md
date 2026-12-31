@@ -23,7 +23,8 @@ The bot checks calendars, asks each person **once**, settles on a time and sends
 
 ```mermaid
 flowchart LR
-    A[Organizer texts the plan] --> B[Organizer picks times]
+    A[Organizer texts the plan] --> P[Bot shows the plan back]
+    P --> B[Organizer approves it and picks times]
     B --> C[Everyone else gets one text]
     C --> D{Settled?}
     D -- yes --> E[Locked in, invites sent]
@@ -43,19 +44,35 @@ flowchart LR
 | **Drop-outs and late yeses** | Everyone hears about it, and the same calendar event is updated |
 | **People who shouldn't be there** | "wrong number", "count me out", STOP |
 | **Changes** | Add or remove people, change the length, set a place, cancel |
-| **Calendars** | Imports `.ics` files from Google, Apple and Outlook |
+| **Calendars** | Several per person, from Google, Apple or Outlook `.ics` files, each on or off |
 
 Every one of these is tested, along with [many stranger ones](EDGE_CASES.md).
 
 <div align="center"><img src="docs/locked-in.png" alt="A locked-in plan after Sam joins late, with a button to update the calendar invite" width="860"></div>
 
-## Keeping AI cheap
+## Reading people
 
-Plain rules read most replies for free. AI is only used when they can't, with hard limits:
+Taps, numbers and a plain "yes" or "no" never touch AI. A small model reads everything else, starting with the organizer's first text, and the organizer approves that plan before anyone is texted.
 
-- one AI read per person per question, then the bot asks for numbers instead
-- ten per meeting at most
-- none for small talk once a time is locked
+When it isn't sure, it doesn't guess:
+
+1. It asks the person to confirm its best guess
+2. Then it asks for the numbers that work, or an exact format like `Thu 7pm-9pm`
+3. Then it tells the organizer, instead of going in circles
+
+Each question gets two AI reads at most, and small talk after a time is locked gets none. On top of that, a chat gets at most 40 AI reads a day and one person 20, and cancelling or starting over doesn't reset them.
+
+**Is one AI read enough?** On 105 replies kept aside while building:
+
+| | Right | Asked to be sure | Wrong without asking |
+|---|---|---|---|
+| Rules first, AI when unsure (before) | 96% | 1% | 3% |
+| **AI first (now)** | **99%** | **1%** | **0%** |
+| Two AI reads that must agree | 94% | 3% | 3% |
+
+A second read made the same mistakes as the first, so it wasn't worth twice the calls. First texts are right 94% of the time (78% with rules alone), and the organizer checks every one.
+
+The messages were written by AI to sound like students, and the model read them in batches, so real accuracy will be lower. Rerun it with `node bench/two-step.js bench/readings`.
 
 The demo shows a running estimate of what those calls would cost on the API.
 
@@ -74,6 +91,7 @@ It needs Node 22. Run locally, the demo uses only the plain rules, because no AI
 | File | Job |
 |---|---|
 | `scheduler.js` | Picks the best time and decides who still needs asking. Pure logic, no AI. |
+| `contacts.js` | Reads names and phone numbers, and blanks numbers before anything goes to AI. |
 | `parser.js` | Turns a text into times. Holds the rules, the AI prompt and the checks on what comes back. |
 | `engine.js` | Runs the conversation, from the first text to the invite. |
 | `calendar.js` | Reads `.ics` files, including time zones and repeating events. |
@@ -85,6 +103,6 @@ It needs Node 22. Run locally, the demo uses only the plain rules, because no AI
 - [x] Full conversation, simulated in the browser
 - [x] Calendar import and updating invites
 
-Next up: real invites, accounts and live calendars. The full list is in [TODO.md](TODO.md).
+Next up: real invites, accounts and live calendars. The full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The people and calendars in the demo are made up.
