@@ -408,7 +408,8 @@ export function parseCommand(text, names) {
   if (/\bhow long\b.{0,25}\b(meeting|this|it|be|take|thing)\b/.test(t)) return { type: 'status' };
   if (/^where\b|\bwhat (room|building|place)\b|\b(zoom|meet) link\b/.test(t)) return { type: 'where' };
   const who = namesIn(text, names);
-  if (/^(also )?(add|invite|include)\b/.test(t)) return { type: 'add', who, unknown: who.length ? [] : [text.replace(/^\s*(also )?(add|invite|include)\s*/i, '').trim().slice(0, 40)] };
+  const adding = t.match(/^(?:pls |please |oh |actually )?(?:can (?:you|u|we) |could (?:you|we) |lets )?(?:also )?(?:add|invite|include)\b(.*)/);
+  if (adding) return { type: 'add', who, unknown: strangersIn('with ' + adding[1].replace(/\b(my|friend|roommate|classmate|too|as well|please|pls|to (it|this|the .*))\b/g, ' ').trim(), names) };
   if (who.length && /^(remove|drop|kick|uninvite|take off|skip)\b|\b(isnt|not) (coming|needed)\b|^(go )?without\b/.test(t)) return { type: 'remove', who };
   const mins = minutesIn(t);
   if (mins !== null && /\b(make it|instead|shorter|longer|only need|change (it )?to|can we do|could we do|cut it|need)\b/.test(t) && !/\blate\b/.test(t)) return { type: 'length', mins };

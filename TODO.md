@@ -92,13 +92,26 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 - [x] Compared one AI read, two AI reads and rules: one AI read wins (`bench/two-step.js`)
 - [ ] Rerun that with real people's messages
 
+## Contacts and numbers
+
+How it should be stored is in [docs/DATA.md](docs/DATA.md).
+
+- [x] Add someone by texting their name and number, at any point in a plan
+- [x] Numbers never go to AI, and STOP blocks the number, not the name
+- [ ] Join link for people the organizer has no number for
+- [ ] Pick one person from the phone's contacts in the iPhone app, without uploading the address book
+- [ ] Verify numbers by code before showing anyone their data
+- [ ] Delete numbers that were never used, and everything about a person on request
+
 ## Limits and abuse
 
 Must be in place before real texting goes live, since every text and AI read costs money. Already in the demo: one AI read per question, 10 per meeting, 5 per plan, texts cut at 500 characters, one nudge per question, and STOP.
 
 **Spending**
 - [ ] Hard monthly caps on AI and texting, with an alert at half. At the cap, AI turns off and the plain rules take over
-- [ ] Daily AI and text limits per person and per phone number, counted on the server, not in the browser
+- [x] Daily AI limits in the shared logic: 20 per person, 40 per chat. Cancelling, starting over or adding people doesn't reset them
+- [ ] Count those limits on the server by verified phone number, plus a daily limit per organizer across all their chats and one for the whole service
+- [ ] Same for texts sent
 - [ ] Keep API keys on the server only
 - [ ] Make the AI useless for anything else: the server builds the prompt and accepts only a short text from a verified number in an active plan, caps the answer's length, and returns only checked times, never the model's words. (The demo already never shows what the model writes to guests)
 - [ ] No public "ask AI" address of any kind, and alerts when one number or plan uses far more than usual

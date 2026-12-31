@@ -1,6 +1,6 @@
 # Edge cases
 
-213 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+237 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -280,3 +280,36 @@
 - [x] big groups get short texts, but the invite still lists everyone
 - [x] taps, numbers and a plain yes or no never use AI
 - [x] cost adds up correctly
+
+## Phone numbers
+
+- [x] common ways to write one
+- [x] numbers outside the US need a country code
+- [x] names around the number
+- [x] two people in one text
+- [x] times and dates are not numbers
+- [x] numbers are blanked before AI
+
+## Adding someone the bot has no number for
+
+- [x] during confirm: asks for the number, then adds them
+- [x] during asking: asks for the number, then adds them
+- [x] during locked: asks for the number, then adds them
+- [x] in the first text
+- [x] number already in the first text
+- [x] nobody is texted before the plan is approved
+- [x] the plan never waits for the number
+- [x] "skip priya" drops it
+- [x] a number missing its area code
+- [x] one bare number for two names is never guessed
+- [x] a number in an ordinary message adds nobody
+- [x] a number that's already Maya's
+- [x] guests cannot add people
+- [x] their first text says who gave the number and how to stop
+- [x] same when the plan is still being asked about
+- [x] after STOP, the number stays blocked under another name
+
+## Someone trying to burn through AI
+
+- [x] cancelling and replanning 500 times stays under the daily limit, then a new day starts
+- [x] one person cannot use the whole chat's share

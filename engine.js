@@ -1,4 +1,5 @@
 // The conversation: takes messages in, updates state, writes the bot's texts. State is plain JSON.
+import { almostNumber, pretty, readContacts, redact } from './contacts.js';
 import { BLOCK, decide, openings, startsIn, statusAt } from './scheduler.js';
 import { buildPlanPrompt, checkPlan, describe, mergePlan, parseForm, planForm, quick, DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, read } from './parser.js';
 
@@ -17,13 +18,14 @@ const some = a => a.length > 5 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3
 const cap = t => t[0].toUpperCase() + t.slice(1);
 
 // cast: [{id,name,organizer,connected,events:[{start,end,what}]}]
+const makePerson = c => ({
+  id: c.id, name: c.name, phone: c.phone ?? null, organizer: !!c.organizer, connected: !!c.connected, calendar: c.connected ? c.events : [], isNew: false,
+  required: true, invited: false, out: null, asked: null, guess: null, questions: 0, nudged: 0, stopped: false, late: false, eager: false, heard: false, holds: false, knows: false, list: null, wants: false, misses: 0, savedSeq: null, ai: 0, unread: 0, chat: [], said: [],
+});
 export function newState(cast, monday) {
   return {
     monday, phase: 'start', title: '', length: 0, options: [], locked: null, was: null, texts: 0, decisions: [], ai: 0, limits: [], place: null, now: null, meeting: 0, seq: 0, seen: [], hurry: false, lastAsk: null, move: null, draft: null, planAI: 0, planMiss: 0,
-    people: cast.map(c => ({
-      id: c.id, name: c.name, organizer: !!c.organizer, connected: c.connected, calendar: c.connected ? c.events : [],
-      required: true, invited: false, out: null, asked: null, guess: null, questions: 0, nudged: 0, stopped: false, late: false, eager: false, heard: false, holds: false, knows: false, list: null, wants: false, misses: 0, savedSeq: null, ai: 0, unread: 0, chat: [], said: [],
-    })),
+    needs: [], blocked: [], usage: { since: null, total: 0, by: {} }, people: cast.map(makePerson),
   };
 }
 export const person = (s, id) => s.people.find(p => p.id === id);
@@ -58,9 +60,14 @@ export function understand(s, p, text) {
   if (plain) return { reply, ai: false };
   const waiting = p.asked || p.guess || p.wants || moving(s, p);
   if (!waiting && !mattersFor(text)) return { reply: { intent: 'chat', times: [] }, ai: false };
-  return { reply: sure ? reply : { intent: 'unclear', times: [], exact: true, text }, ai: p.ai < AI_PER_QUESTION && s.ai < aiPerMeeting(s) };
+  return { reply: sure ? reply : { intent: 'unclear', times: [], exact: true, text }, ai: p.ai < AI_PER_QUESTION && s.ai < aiPerMeeting(s) && mayAI(s, p) };
 }
-export const usedAI = (s, p) => { p.ai++; s.ai++; };
+export const usedAI = (s, p) => { p.ai++; s.ai++; spend(s, p); };
+// Cancelling and starting again resets the limits above, so these don't reset until a day has passed.
+export const AI_PER_PERSON_DAY = 20, AI_PER_CHAT_DAY = 40;
+const spend = (s, p) => { s.usage.total++; s.usage.by[p.id] = (s.usage.by[p.id] || 0) + 1; };
+const mayAI = (s, p) => s.usage.total < AI_PER_CHAT_DAY && (s.usage.by[p.id] || 0) < AI_PER_PERSON_DAY;
+export function clock(s, now) { if (s.usage.since === null || now - s.usage.since >= 864e5) s.usage = { since: now, total: 0, by: {} }; }
 // A question with a list. intro is the text without the list, for screens that draw the list as buttons.
 const EXACT = 'Thu 7pm-9pm, Fri 3pm-5pm';
 const tellOptions = (p, intro) => { p.list = p.asked; p.guess = null; tell(p, `${intro}\n${numbered(p.asked)}`, { intro, options: p.asked }); };
@@ -192,7 +199,7 @@ function add(s, ids) {
     Object.assign(p, { invited: true, out: null, required: s.locked === null, said: [], guess: null, asked: null, questions: 0, list: null });
     if (p.stopped) { p.invited = false; tell(boss(s), `${p.name} asked me not to text them, so you'll have to ask yourself.`); continue; }
     tell(boss(s), `Added ${p.name}.`);
-    if (s.locked !== null) { tell(p, `Hey ${p.name}, ${boss(s).name} added you to a ${s.title.toLowerCase()}.`); askLocked(s, p); }
+    if (s.locked !== null) { tell(p, `Hey ${p.name}, ${boss(s).name} added you to a ${s.title.toLowerCase()}.${p.isNew ? ` I'm a scheduling bot, and ${boss(s).name} gave me your number. Reply STOP to opt out.` : ''}`); p.isNew = false; askLocked(s, p); }
   }
   if (s.locked === null) { s.options = []; advance(s); }
 }
@@ -228,9 +235,9 @@ function receive(s, id, text, msgId) {
   const p = person(s, id); if (!p) return 'done';
   text = String(text ?? '').slice(0, 500);
   const org = boss(s), others = s.people.filter(q => !q.organizer).map(q => q.name), c = parseCommand(text, others);
-  if (p.stopped) { if (c?.type !== 'start') { addMine(s, id, text); return 'done'; } p.stopped = false; addMine(s, id, text); tell(p, "You're back on. I'll text you if something needs you."); return 'done'; }
+  if (p.stopped) { if (c?.type !== 'start') { addMine(s, id, text); return 'done'; } p.stopped = false; s.blocked = s.blocked.filter(n => n !== p.phone); addMine(s, id, text); tell(p, "You're back on. I'll text you if something needs you."); return 'done'; }
   if (c?.type === 'stop') {
-    addMine(s, id, text); tell(p, "Done, I won't text you again. Text START to undo that."); p.stopped = true;
+    addMine(s, id, text); tell(p, "Done, I won't text you again. Text START to undo that."); p.stopped = true; if (p.phone) s.blocked.push(p.phone); // blocked by number, whatever name it's saved under
     if (s.phase === 'start' || s.phase === 'cancelled' || s.phase === 'done') return 'done';
     if (p.organizer) { cancel(s); return 'done'; }
     drop(s, d => d.ids.includes(id));
@@ -241,6 +248,15 @@ function receive(s, id, text, msgId) {
       else if (group(s).length < 2) cancel(s); else { s.options = []; advance(s); if (s.phase === 'confirm') showPlan(s); }
     }
     return 'done';
+  }
+  if (p.organizer) {
+    const { people, rest } = readContacts(text);
+    // "1 hr call w/ Maya and Priya 713-555-0134" is a plan with a new contact in it.
+    if (people.length && ['start', 'confirm', 'cancelled', 'done'].includes(s.phase) && looksLikeKickoff(rest, [...others, ...people.map(c => c.name).filter(Boolean)])) {
+      for (const c of people) if (c.name && !s.people.some(q => q.phone === c.number || q.name.toLowerCase() === c.name.toLowerCase()) && !s.blocked.includes(c.number)) s.people.push(Object.assign(makePerson({ id: `c${s.people.length}-${c.number.slice(-4)}`, name: c.name, phone: c.number }), { isNew: true }));
+      addMine(s, id, text); return 'plan';
+    }
+    if (people.length || s.needs.length) { addMine(s, id, text); if (contactText(s, p, text)) return 'done'; p.chat.pop(); s.texts--; }
   }
   if (p.organizer && looksLikeKickoff(text, others) && c?.type !== 'length') {
     if (['start', 'confirm', 'cancelled', 'done'].includes(s.phase)) { addMine(s, id, text); return 'plan'; }
@@ -290,7 +306,12 @@ function command(s, p, c, text) {
   }
   if (c.type === 'cancel') return cancel(s), true;
   if (c.type === 'length') return setLength(s, c.mins), true;
-  if (c.type === 'add') return ids.length ? add(s, ids) : tell(p, `I don't have a number for ${c.unknown[0] || 'them'}.`), true;
+  if (c.type === 'add') {
+    if (ids.length) add(s, ids);
+    if (c.unknown.length) { need(s, c.unknown); tell(p, `I don't have a number for ${list(c.unknown)}. ${ASK_NUMBER(c.unknown)}`); }
+    else if (!ids.length) tell(p, 'Who should I add? Send their name and number, like "Priya 713-555-0134".');
+    return true;
+  }
   if (c.type === 'remove') return remove(s, ids), true;
   if (c.type === 'place') { s.place = c.place; if (s.locked !== null) announce(s, `Meeting at ${s.place}.`); else tell(p, `Got it, ${s.place}. I'll include it in the invite.`); return true; }
   return false;
@@ -298,31 +319,69 @@ function command(s, p, c, text) {
 
 // ---- the plan: read, shown to the organizer, and only then acted on ----
 const contacts = s => s.people.filter(p => !p.organizer).map(p => p.name);
+export const usedPlanAI = s => { s.planAI++; spend(s, boss(s)); };
 export const PLAN_AI = 5; // most AI reads of the plan itself, corrections included
 // rules: what the plain rules make of it (null if they see nothing to change). prompt and check: for asking AI instead.
 export function readPlan(s, text) {
   const old = s.phase === 'confirm' ? planNow(s) : s.phase === 'start' ? s.draft : null, names = contacts(s);
+  text = readContacts(text).rest || text;
   const form = parseForm(text, names, old); if (form) return { rules: form, ai: false };
   const fresh = !old || looksLikeKickoff(text, names) && s.phase !== 'confirm', from = fresh ? null : old, rules = from ? mergePlan(from, text, names) : parseKickoff(text, names);
-  return { rules, ai: s.planAI < PLAN_AI, prompt: buildPlanPrompt(text, names, from), check: raw => { const k = checkPlan(raw, text, names, rules, from); return from && same(k, from) ? null : k; } };
+  return { rules, ai: s.planAI < PLAN_AI && mayAI(s, boss(s)), prompt: buildPlanPrompt(redact(text), names, from), check: raw => { const k = checkPlan(raw, text, names, rules, from); return from && same(k, from) ? null : k; } };
 }
 const same = (a, b) => planForm(a) === planForm(b) && !a.unknown?.length && !a.surprise?.length; // it saw nothing to change
 const planNow = s => { const on = s.people.filter(p => !p.organizer && p.invited); return { title: s.title, mins: s.length / 60e3, stated: true, invited: on.map(p => p.name), optional: on.filter(p => !p.required).map(p => p.name), limits: s.limits.map(w => ({ kind: 'free', ...toHours(w) })), place: s.place }; };
 export function startPlan(s, k) {
   const org = boss(s), others = contacts(s), changing = s.phase === 'confirm';
   if (!k) return tell(org, !changing ? `Who's it with? I can text ${some(others)}.` : s.planMiss++ ? `Let's do it exactly. Copy this, fix what's wrong and send it back:\n${planForm(planNow(s))}` : 'I didn\'t catch what to change. Try "make it 45 min", "only Friday" or "Sam doesn\'t have to come".');
+  if (!changing) s.needs = [];
+  need(s, k.unknown);
   const stop = text => { tell(org, text); if (!changing) s.draft = k; };
   if (k.twins.length) return stop(`Which one: ${k.twins.join(' or ')}? Send it again with the full name.`);
   const gone = k.invited.filter(n => s.people.find(p => p.name === n).stopped), invited = k.invited.filter(n => !gone.includes(n));
   if (gone.length && !invited.length) return stop(`${list(gone)} asked me not to text them, so you'll have to ask yourself.`);
-  if (!invited.length) return stop(`${k.unknown.length ? `I don't have a number for ${list(k.unknown)}. ` : ''}Who's it with? I can text ${some(others)}.`);
+  if (!invited.length) return stop(k.unknown.length ? `I don't have a number for ${list(k.unknown)}. ${ASK_NUMBER(k.unknown)}` : `Who's it with? I can text ${some(others)}.`);
   if (s.now !== null && s.now >= s.monday) s.monday = nextMonday(s.now);
   Object.assign(s, { phase: 'confirm', draft: null, planMiss: 0, title: k.title, length: k.mins * 60e3, options: [], locked: null, was: null, near: null, dead: null, decisions: [], place: k.place ?? null, seq: 0, hurry: false, lastAsk: null, move: null, ai: 0,
     meeting: s.meeting + (changing ? 0 : 1), planAI: changing ? s.planAI : 0, limits: k.limits.map(l => ({ start: at(s.monday, l.day, l.from), end: at(s.monday, l.day, l.to) })) });
   for (const p of s.people) Object.assign(p, { out: null, asked: null, guess: null, questions: 0, ai: 0, nudged: 0, late: false, eager: false, heard: p.organizer, holds: false, knows: false, list: null, wants: false, misses: 0, said: [], savedSeq: null,
     invited: p.organizer || invited.includes(p.name), required: !k.optional.includes(p.name) });
-  showPlan(s, [k.stated ? '' : "You didn't say how long, so I guessed an hour.", gone.length ? `${list(gone)} asked me not to text them, so I left them off.` : '', k.unknown.length ? `I don't have a number for ${list(k.unknown)}, so they're not on it.` : '',
+  showPlan(s, [k.stated ? '' : "You didn't say how long, so I guessed an hour.", gone.length ? `${list(gone)} asked me not to text them, so I left them off.` : '', k.unknown.length ? `Not on it yet: ${list(k.unknown)}. ${ASK_NUMBER(k.unknown)}` : '',
     k.surprise.length ? `I left ${list(k.surprise)} off, since it sounds like a surprise.` : '', k.otherWeek ? 'I can only plan next week, Mon to Fri, for now.' : '', k.repeats ? "I can't do repeats yet, so I'll find the first one." : ''].filter(Boolean));
+}
+const ASK_NUMBER = names => `Send me ${names.length > 1 ? 'their numbers' : `${names[0]}'s number`}, like "${names[0]} 713-555-0134", and I'll add them.`;
+const need = (s, names) => { s.needs = [...new Set([...s.needs, ...names])].filter(n => !s.people.some(p => p.name.toLowerCase() === n.toLowerCase())); };
+// Texts from the organizer with a phone number in them, or about someone we're waiting on a number for. Returns true if that's all it was.
+function contactText(s, org, text) {
+  const { people } = readContacts(text), t = text.toLowerCase();
+  if (!people.length) {
+    if (s.needs.length && almostNumber(text)) return tell(org, 'That number looks incomplete. Include the area code, or the country code if it\'s outside the US, like "+62 812 3456 7890".'), true;
+    const skip = s.needs.filter(n => t.includes(n.toLowerCase())), nah = /\b(skip|forget|without|never ?mind|nvm|remove|drop|dont|don't|no number|not)\b/.test(t);
+    if (s.needs.length && nah && (skip.length || /^(skip|never ?mind|nvm|forget it|i don'?t have (it|one|them))\W*$/.test(t))) { const gone = skip.length ? skip : s.needs; s.needs = s.needs.filter(n => !gone.includes(n)); return tell(org, `OK, going on without ${list(gone)}.`), true; }
+    return false;
+  }
+  // "Running late, call the office at 713-555-0150" is a message, not someone to add.
+  const words = readContacts(text).rest.split(/\s+/).filter(w => /\p{L}/u.test(w)).length;
+  if (!/\b(add|invite|include)\b/.test(t) && (words > 4 * people.length + 2 || /\b(call|text|reach|dial|ring)\b/.test(t))) return false;
+  const added = [];
+  for (const c of people) {
+    const name = c.name && !(s.needs.length === 1 && c.name.split(' ').length > 1 && c.name.toLowerCase().includes(s.needs[0].toLowerCase())) ? c.name : s.needs.length === 1 ? s.needs[0] : null, owner = s.people.find(p => p.phone === c.number), same = name && s.people.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (!name) { tell(org, `Whose number is ${pretty(c.number)}? Send it with their name, like "Priya ${pretty(c.number)}".`); continue; }
+    if (owner?.organizer) { tell(org, "That's your own number."); continue; }
+    if (owner) { if (owner.name.toLowerCase() !== name.toLowerCase()) tell(org, `I already have that number as ${owner.name}, so I'll use that.`); s.needs = s.needs.filter(n => n !== name); added.push(owner.id); continue; }
+    if (s.blocked.includes(c.number)) { s.needs = s.needs.filter(n => n !== name); tell(org, "That person asked me not to text them, so you'll have to ask them yourself."); continue; }
+    if (same) { if (same.phone) { tell(org, `I already have a different number for ${same.name}. If this is someone else, send it with a last initial, like "${same.name} B ${pretty(c.number)}".`); continue; } same.phone = c.number; added.push(same.id); continue; }
+    const p = makePerson({ id: `c${s.people.length}-${c.number.slice(-4)}`, name, phone: c.number }); p.isNew = true;
+    s.people.push(p); s.needs = s.needs.filter(n => n.toLowerCase() !== name.toLowerCase() && !name.toLowerCase().startsWith(n.toLowerCase() + ' ')); added.push(p.id);
+  }
+  if (!added.length) return true;
+  const who = names(s, added), fresh = added.filter(i => !person(s, i).invited || person(s, i).out);
+  if (s.phase === 'start' && s.draft) startPlan(s, { ...s.draft, invited: [...new Set([...s.draft.invited, ...added.map(i => person(s, i).name)])], unknown: [...s.needs] });
+  else if (['start', 'cancelled', 'done'].includes(s.phase)) tell(org, `Saved ${who}. What are you planning?`);
+  else if (!fresh.length) tell(org, `${who} ${added.length > 1 ? 'are' : 'is'} already on it.`);
+  else { add(s, fresh); if (s.phase === 'confirm') showPlan(s); }
+  if (s.needs.length && s.phase !== 'start') tell(org, ASK_NUMBER(s.needs));
+  return true;
 }
 export const PLAN_BUTTONS = ['Looks right', 'Change something'];
 function showPlan(s, notes = []) {
@@ -339,7 +398,7 @@ function checkingPlan(s, p, c, text) {
   if (t === PLAN_BUTTONS[1] || r?.intent === 'no') { tell(p, 'What should I change? Like "make it 45 min", "only Friday" or "Sam doesn\'t have to come".'); return 'done'; }
   if (r && ['chat', 'later', 'media'].includes(r.intent)) { tell(p, r.intent === 'media' ? 'I can only read text. Does the plan look right?' : "No rush. I won't text anyone until you say the plan looks right."); return 'done'; }
   if (c?.type === 'cancel') { cancel(s); return 'done'; }
-  if (c && ['add', 'remove', 'length', 'place'].includes(c.type) && (!c.who || c.who.length)) { command(s, p, c, text); if (s.phase === 'confirm') showPlan(s); return 'done'; }
+  if (c && ['add', 'remove', 'length', 'place'].includes(c.type) && (c.type !== 'remove' || c.who.length)) { command(s, p, c, text); if (s.phase === 'confirm' && !(c.type === 'add' && !c.who.length)) showPlan(s); return 'done'; }
   return 'plan';
 }
 
@@ -728,6 +787,7 @@ function askAnyway(s, p, hi) {
 }
 function ask(s, p, text, options) {
   options = soon(s, options); if (!options.length) return;
+  if (p.isNew) { p.isNew = false; text = `${text} (I'm a scheduling bot. ${boss(s).name} gave me your number. Reply STOP to opt out.)`; }
   p.asked = options; p.questions++; p.nudged = 0; p.ai = 0; p.misses = 0; if (p.organizer) s.lastAsk = 'times';
   tellOptions(p, text);
 }
