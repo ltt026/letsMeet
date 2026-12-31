@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { busyFromICS, mergeBusy } from '../calendar.js';
+import { busyFromICS, mergeBusy } from '../core/calendar.js';
 const from = Date.UTC(2027, 0, 4), to = Date.UTC(2027, 0, 9);
 const cal = (...ev) => ['BEGIN:VCALENDAR', ...ev.flatMap(e => ['BEGIN:VEVENT', ...e, 'END:VEVENT']), 'END:VCALENDAR'].join('\r\n');
 const starts = (...ev) => busyFromICS(cal(...ev), from, to).busy.map(b => new Date(b.start).toISOString().slice(5, 16));

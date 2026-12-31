@@ -79,30 +79,36 @@ The demo shows a running estimate of what those calls would cost on the API.
 ## Run it
 
 ```bash
-npm start      # opens the demo locally
+npm start      # the web version, at http://localhost:3000
+npm run demo   # the simulated phones, at http://localhost:8123/demo/
 npm test       # runs every test
 npm run cases  # rebuilds EDGE_CASES.md
 ```
 
-It needs Node 22. Run locally, the demo uses only the plain rules, because no AI is connected.
+It needs Node 22 and nothing else. The demo uses only the plain rules when run locally. The web version does too, unless you set `ANTHROPIC_API_KEY`.
 
 ## What's in here
 
 | File | Job |
 |---|---|
-| `scheduler.js` | Picks the best time and decides who still needs asking. Pure logic, no AI. |
-| `contacts.js` | Reads names and phone numbers, and blanks numbers before anything goes to AI. |
-| `parser.js` | Turns a text into times. Holds the rules, the AI prompt and the checks on what comes back. |
-| `engine.js` | Runs the conversation, from the first text to the invite. |
-| `calendar.js` | Reads `.ics` files, including time zones and repeating events. |
-| `cost.js` | Estimates API cost. |
-| `app.js`, `index.html` | The simulated phones. |
+| `core/scheduler.js` | Picks the best time and decides who still needs asking. Pure logic, no AI. |
+| `core/contacts.js` | Reads names and phone numbers, and blanks numbers before anything goes to AI. |
+| `core/parser.js` | Turns a text into times. Holds the rules, the AI prompt and the checks on what comes back. |
+| `core/engine.js` | Runs the conversation, from the first text to the invite. |
+| `core/calendar.js` | Reads `.ics` files, including time zones and repeating events. |
+| `core/view.js` | What each person's screen says about a plan. |
+| `core/zone.js` | Keeps each plan in its own time zone. |
+| `core/cost.js` | Estimates API cost. |
+| `demo/` | The simulated phones. |
+| `web/` | The real web version: `app.js` answers requests, `store.js` is the database, `ai.js` is the only place that calls AI. |
 
 ## Where it stands
 
 - [x] Full conversation, simulated in the browser
 - [x] Calendar import and updating invites
+- [x] Web version: one link for the group chat, answered from each person's phone
+- [ ] Put online and tried by real people
 
-Next up: real invites, accounts and live calendars. The full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Next up: put it online, then connect live calendars. The order and costs are in [docs/LAUNCH.md](docs/LAUNCH.md), what changed is in [CHANGELOG.md](CHANGELOG.md), the full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The people and calendars in the demo are made up.

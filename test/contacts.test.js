@@ -1,8 +1,8 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as bot from '../engine.js';
-import { makeCast } from '../cast.js';
-import { normalize, readContacts, redact } from '../contacts.js';
+import * as bot from '../core/engine.js';
+import { makeCast } from '../demo/cast.js';
+import { normalize, readContacts, redact } from '../core/contacts.js';
 import { deliver } from './play.js';
 const mon = bot.nextMonday(new Date(2026, 11, 30)), PLAN = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', N = '713-555-0134';
 const who = (s, n) => s.people.find(p => p.name === n), last = (s, id) => bot.person(s, id).chat.at(-1).text, heard = (s, n) => who(s, n).chat.filter(m => m.from !== 'me').map(m => m.text).join('\n');

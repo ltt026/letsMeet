@@ -1,6 +1,6 @@
 // Random conversations, checked after every message: nobody may be left believing something false.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import * as bot from '../engine.js'; import { makeCast } from '../cast.js'; import { statusAt } from '../scheduler.js';
+import * as bot from '../core/engine.js'; import { makeCast } from '../demo/cast.js'; import { statusAt } from '../core/scheduler.js';
 const { person, label } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), GAMES = +(process.env.GAMES || 3000);
 const FIRST = ['1 hr project meeting next week w/ Maya, Leo, and Sam if he can', '1 hr meeting w/ Maya and Leo', '45 min call with Maya', '2 hr dinner with everyone', '1 hr meeting thurs after 6 with Maya, Leo and Sam'];
 const SAYS = ['yes', 'no', '1', '2', 'none of them', 'not friday', 'thurs after 8', 'only friday', "can't make it anymore", "i can't come at all", 'not in this group', 'idk maybe friday', 'thanks', 'free after 4 except tues', 'im coming', 'cant thurs', 'STOP', 'START', 'let me check', 'can we do 30 min instead', 'where is it', "who's coming", 'depends on my roommate', 'running 10 min late', 'yes but i have to leave by 7:45', 'can we do wed instead?', 'what about tues at 6?', 'can we reschedule', "can't make it, can we do fri instead?", 'can we move it to monday'];
