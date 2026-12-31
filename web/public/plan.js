@@ -89,10 +89,10 @@ $('send').onclick = async () => {
 };
 $('ics').onchange = async () => {
   const out = [], bad = [];
-  for (const f of $('ics').files) try { out.push(...busyFromICS(await f.text(), ...v.week).busy.map(e => [e.start, e.end])); } catch { bad.push(f.name); }
+  for (const f of $('ics').files) try { out.push(...busyFromICS(await f.text(), ...v.covers).busy.map(e => [e.start, e.end])); } catch { bad.push(f.name); }
   $('ics').value = '';
   $('icsNote').textContent = bad.length ? `Couldn't read ${bad.join(', ')}. It needs to be an .ics calendar file.` : '';
-  if (out.length || !bad.length) if (await act('calendar', { busy: out })) $('icsNote').textContent += ` Added ${out.length} busy ${out.length === 1 ? 'time' : 'times'} for that week.`;
+  if (out.length || !bad.length) if (await act('calendar', { busy: out })) $('icsNote').textContent += ` Added ${out.length} busy ${out.length === 1 ? 'time' : 'times'} in the next couple of months.`;
 };
 $('device').onclick = async () => { try { const { token } = await post('link'), url = `${location.origin}${base}#${token}`; try { await navigator.clipboard.writeText(url); $('moreNote').textContent = 'Copied. Anyone with this link can answer as you, so keep it to yourself.'; } catch { $('moreNote').textContent = url; } } catch (e) { $('moreNote').textContent = e.message; } };
 $('drop').onclick = async () => { const b = $('drop'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete it for good'; return; } try { await post('delete'); clearTimeout(timer); note('Deleted.'); } catch (e) { $('moreNote').textContent = e.message; } };

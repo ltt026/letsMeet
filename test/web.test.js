@@ -40,7 +40,7 @@ describe('A plan by link', () => {
   test('someone not listed waits for the organizer', async () => { const w = world(); await w.ready(); const j = await w.join('Jordan'); assert.match(last(await w.see(j)), /asked if you should be/); const a = await w.see(w.alex); assert.match(last(a), /Jordan opened the link/); await w.say(w.alex, a.chips[0]); assert.ok((await w.see(w.alex)).people.some(p => p.name === 'Jordan')); });
   test('adding a person later needs only a name, and numbers are not kept', async () => { const w = world(); await w.ready(); await w.say(w.alex, 'add Priya 713-555-0134'); const s = w.store.plan(w.id).s; assert.ok(s.people.some(p => p.name === 'Priya' && p.invited)); assert.doesNotMatch(JSON.stringify(s), /555-?0134/); });
   test('names are found however they are written', () => { for (const [t, n] of [['dinner with maya leo and sam', 'Maya Leo Sam'], ['with Maya Chen and Leo', 'Maya Chen Leo'], ['call w/ maya next week, need it done by friday', 'Maya'], ['meet with the group', ''], ['with Bob if he can, and Tim', 'Bob Tim'], ['study with my friend priya for the midterm', 'Priya']]) assert.equal(peopleIn(t).join(' '), n, t); });
-  test("answering \"Who's it with?\" with just names", async () => { const w = world(); await w.start('1 hr dinner thursday'); await w.say(w.alex, 'maya and leo'); assert.match(last(await w.see(w.alex)), /Thu\nNeed: Maya and Leo/); });
+  test("answering \"Who's it with?\" with just names", async () => { const w = world(); await w.start('1 hr dinner thursday'); await w.say(w.alex, 'maya and leo'); assert.match(last(await w.see(w.alex)), /Thu Dec 31\nNeed: Maya and Leo/); });
   test('the same text sent twice counts once', async () => { const w = world(); await w.ready(); const m = await w.join('Maya'); await w.say(m, 'thursday after 7', 'k1'); const n = (await w.see(m)).chat.length; await w.say(m, 'thursday after 7', 'k1'); assert.equal((await w.see(m)).chat.length, n); });
   test('answering an old list is refused, not misread', async () => { const w = world(); await w.ready(); const m = await w.join('Maya'); assert.equal((await w.call(m, w.p + '/pick', { ask: 'old', on: [0] })).status, 409); });
   test('ten people answering at the same moment all count', async () => {
@@ -56,17 +56,17 @@ describe('A plan by link', () => {
 });
 describe('Time zones', () => {
   test('there and back, including clock changes', () => { for (const tz of ['America/Chicago', 'Asia/Jakarta', 'Asia/Kolkata', 'Australia/Lord_Howe', 'UTC']) for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 13 * HOUR) { const p = toPlan(t, tz); assert.equal(toPlan(toReal(p, tz), tz), p, tz); } });
-  test('the invite has the real moment for a plan made in Houston', async () => { const w = world(); await w.start('1 hr dinner with Maya thursday 7-8pm'); await w.say(w.alex, 'yes'); await w.pick(w.alex); const m = await w.join('Maya'); await w.pick(m); assert.equal((await w.see(m)).head, 'Thu 7pm'); assert.match((await w.call(m, w.p + '/invite.ics')).b, /DTSTART:20270108T010000Z/); });
-  test('next week is worked out on the organizer\'s clock', async () => { const w = world(); w.t = Date.UTC(2027, 0, 4, 3); await w.start(PLAN, 'America/Chicago'); assert.equal(w.store.plan(w.id).s.monday, Date.UTC(2027, 0, 4)); await w.start(PLAN, 'Asia/Jakarta'); assert.equal(w.store.plan(w.id).s.monday, Date.UTC(2027, 0, 11)); });
+  test('the invite has the real moment for a plan made in Houston', async () => { const w = world(); await w.start('1 hr dinner with Maya thursday 7-8pm'); await w.say(w.alex, 'yes'); await w.pick(w.alex); const m = await w.join('Maya'); await w.pick(m); assert.equal((await w.see(m)).head, 'Thu Dec 31 at 7pm'); assert.match((await w.call(m, w.p + '/invite.ics')).b, /DTSTART:20270101T010000Z/); });
+  test('tomorrow is worked out on the organizer\'s clock', async () => { const w = world(); w.t = Date.UTC(2027, 0, 4, 3); await w.start('dinner tomorrow with Maya', 'America/Chicago'); assert.equal(w.store.plan(w.id).s.day0, Date.UTC(2027, 0, 4)); await w.start('dinner tomorrow with Maya', 'Asia/Jakarta'); assert.equal(w.store.plan(w.id).s.day0, Date.UTC(2027, 0, 5)); });
   test('two plans in one week never share a calendar event', async () => { const ids = []; for (let i = 0; i < 2; i++) { const w = world(); await w.ready(); const m = await w.join('Maya'), l = await w.join('Leo'); await w.pick(m); await w.pick(l); await w.say(w.alex, 'lock it in now'); ids.push(/UID:(.*)/.exec((await w.call(w.alex, w.p + '/invite.ics')).b)[1]); } assert.notEqual(ids[0], ids[1]); });
 });
 describe('Calendars', () => {
   test('busy times are skipped, and only start and end are kept', async () => {
-    const w = world(); await w.ready(); const m = await w.join('Maya'), v = await w.see(m), week = v.week[0];
+    const w = world(); await w.ready(); const m = await w.join('Maya'), v = await w.see(m), week = v.covers[0];
     await w.call(m, w.p + '/calendar', { busy: [[week, week + 4.5 * 24 * HOUR, 'secret surgery']] });
     const s = w.store.plan(w.id).s; assert.doesNotMatch(JSON.stringify(s), /surgery/); assert.deepEqual(Object.keys(s.people[1].calendar[0]), ['start', 'end']);
   });
-  test("adding one before picking gives the organizer new times", async () => { const w = world(); await w.start(); await w.say(w.alex, 'yes'); const v = await w.see(w.alex); await w.call(w.alex, w.p + '/calendar', { busy: [[v.week[0], v.week[0] + 72 * HOUR]] }); const n = await w.see(w.alex); assert.ok(n.asking.times.every(t => /^(Thu|Fri)/.test(t)), String(n.asking.times)); });
+  test("adding one before picking gives the organizer new times", async () => { const w = world(); await w.start(); await w.say(w.alex, 'yes'); const v = await w.see(w.alex); await w.call(w.alex, w.p + '/calendar', { busy: [[v.covers[0], v.covers[0] + 96 * HOUR]] }); const n = await w.see(w.alex); assert.ok(n.asking.times.every(t => /Jan [3-6]/.test(t)), String(n.asking.times)); });
   test('nonsense is ignored', async () => { const w = world(); await w.ready(); const m = await w.join('Maya'); for (const busy of [null, 'x', [[1e300, 2e300]], [['a', 'b']], [[5, 1]], [null]]) assert.equal((await w.call(m, w.p + '/calendar', { busy })).status, 200); });
 });
 describe('Keeping people out', () => {
@@ -80,7 +80,7 @@ describe('Keeping people out', () => {
   test('names are cleaned', async () => { const w = world(); await w.ready(); const j = await w.join('<b>http://spam.co</b>'); assert.doesNotMatch((await w.see(j)).me, /[<>:/]/); });
   test('tokens and addresses are never stored as they are', async () => { const w = world(); await w.ready(); const row = w.alex.cookie.slice(3); assert.equal(w.store.who(row, w.id), null); });
   test('deleting removes everything', async () => { const w = world(); await w.ready(); await w.call(w.alex, w.p + '/delete', {}); assert.equal(w.store.plan(w.id), undefined); assert.equal(w.store.claimed(w.id).size, 0); });
-  test('plans go away after 30 days', async () => { const w = world(); await w.ready(); w.t += 31 * 24 * HOUR; await w.app.sweep(); assert.equal((await w.call({}, w.p + '/state')).status, 404); });
+  test('plans go away 30 days after they end, not before', async () => { const w = world(); await w.start('dinner feb 20 with Maya'); await w.say(w.alex, 'yes'); w.t += 40 * 24 * HOUR; await w.app.sweep(); assert.ok(w.store.plan(w.id)); w.t = Date.UTC(2027, 2, 25); await w.app.sweep(); assert.equal((await w.call({}, w.p + '/state')).status, 404); });
 });
 describe('Limits', () => {
   const counting = (answer = { intent: 'unclear', times: [] }) => { const ai = async () => { ai.n++; if (answer instanceof Error) throw answer; return answer; }; ai.n = 0; return ai; };

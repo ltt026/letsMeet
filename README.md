@@ -39,6 +39,7 @@ flowchart LR
 
 | | |
 |---|---|
+| **Any dates** | "tomorrow night", "this weekend", "feb 2-20 after 6", "fridays in march" |
 | **Natural replies** | "nah but after 8 is fine", "all but 2", "yes but i have to leave by 9" |
 | **Silence** | One nudge, a heads-up to everyone waiting, then the organizer can lock it in |
 | **Drop-outs and late yeses** | Everyone hears about it, and the same calendar event is updated |
@@ -97,6 +98,7 @@ It needs Node 22 and nothing else. The demo uses only the plain rules when run l
 | `core/engine.js` | Runs the conversation, from the first text to the invite. |
 | `core/calendar.js` | Reads `.ics` files, including time zones and repeating events. |
 | `core/view.js` | What each person's screen says about a plan. |
+| `core/dates.js` | Works out which dates people mean. |
 | `core/zone.js` | Keeps each plan in its own time zone. |
 | `core/cost.js` | Estimates API cost. |
 | `demo/` | The simulated phones. |

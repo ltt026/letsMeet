@@ -2,6 +2,27 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 31 December 2026: plans on any date, on `web-app`
+
+**New**
+- Plans can cover any dates in the next year, up to 62 days each: "tomorrow night", "this weekend", "jan 15, 18 or 20", "fridays in march after 6". With no date, the link version looks at the next 7 days.
+- Guests can answer with dates ("only the 13th") or ask for a day outside the plan, which goes to the organizer.
+- Labels show the date whenever a weekday alone could be unclear.
+- Long stretches offer days from across the whole range, not just the first few.
+
+**How it works**
+- `core/dates.js` finds dates and numbers each day from the plan's first one. `frame` in the code means the days one plan covers.
+- Dates the rules read are exact, so AI only fills in ones they don't know, like "valentines".
+
+**Fixed**
+- "thursdays" for a plan that's after 7pm offered each Thursday twice, once from 9am.
+- Plans were deleted 30 days after the last message, even if the event was later. Now it's 30 days after the event.
+- A text sent after all of a plan's dates had passed caused an error.
+
+**Speed**: calendars are sorted once and then searched. The slowest message for 30 people over 62 days takes about 0.1 seconds.
+
+**Not tested yet**: the changed AI prompts against live AI. The earlier accuracy numbers were measured before dates existed.
+
 ## 31 December 2026: a real web version, on `web-app`
 
 **New**

@@ -31,7 +31,9 @@ Read as much as possible from the first text, then ask only for what's missing, 
 **Always needed**
 - [ ] Guests: who's coming, and who is required or optional
 - [ ] Length
-- [ ] Date range: next week, this week, or specific dates
+- [x] Date range: any dates in the next year, up to 62 days per plan
+- [ ] Sensible hours by type, so a dinner isn't offered at 9am
+- [ ] Times before 9am and after 10pm
 - [ ] Format: in person, video call or phone
 
 **Ask only when it matters**

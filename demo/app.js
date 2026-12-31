@@ -23,7 +23,7 @@ const reading = new Set();
 
 function fresh(people = cast) {
   const used = s?.usage;
-  s = bot.newState(people, monday()); if (used) s.usage = used; // starting over doesn't refill the AI allowance
+  s = bot.newState(people, monday(), Date.now()); if (used) s.usage = used; // starting over doesn't refill the AI allowance
   scripted = people !== cast; who = 'alex'; drafts = { alex: FIRST }; off = {}; drawn = {}; reading.clear(); lastReader = '';
 }
 const show = id => { drafts[who] = $('msg').value; who = id; $('msg').value = drafts[id] ?? ''; draw(); };
@@ -96,8 +96,8 @@ const nothingYet = p => s.phase === 'start' ? (p.organizer ? 'Send the text belo
 // The open times, all on by default: turn off what's wrong, send once.
 function picker(p) {
   const box = el('div', null, 'pick extra'), w = p.asked, no = off[p.id] ??= new Set();
-  w.forEach((x, i) => { const b = btn(spanLabel(x), () => { no.has(i) ? no.delete(i) : no.add(i); draw(); }, '', 'time' + i); b.setAttribute('aria-pressed', !no.has(i)); box.append(b); });
-  const { all, count, text, reply } = view.picked(p, w.map((_, i) => i).filter(i => !no.has(i)));
+  w.forEach((x, i) => { const b = btn(bot.spanLine(s, x), () => { no.has(i) ? no.delete(i) : no.add(i); draw(); }, '', 'time' + i); b.setAttribute('aria-pressed', !no.has(i)); box.append(b); });
+  const { all, count, text, reply } = view.picked(s, p, w.map((_, i) => i).filter(i => !no.has(i)));
   box.append(btn(all ? (p.organizer ? 'All good, text the others' : 'All good') : count ? `Send ${count} that work${count > 1 ? '' : 's'}` : 'None work', () => send(text, reply), 'go', 'go'));
   return box;
 }
@@ -170,11 +170,11 @@ async function addFiles(c, files) {
   const m = monday(), said = [];
   for (const f of files) {
     try {
-      const r = busyFromICS(await f.text(), bot.at(m, 0, 0), bot.at(m, 5, 0)), name = r.title || f.name.replace(/\.ics$/i, ''), entry = { name, on: true, events: r.busy };
+      const r = busyFromICS(await f.text(), Date.now(), bot.at(m, 60, 0)), name = r.title || f.name.replace(/\.ics$/i, ''), entry = { name, on: true, events: r.busy };
       c.calendars = c.calendars.filter(k => k.name !== 'Sample'); // their own calendars replace the made-up one
       const same = c.calendars.findIndex(k => k.name === name); // importing the same calendar again refreshes it, and keeps their choice
       if (same < 0) { entry.on = !/holiday|birthday|family|shared|contacts/i.test(name); c.calendars.push(entry); } else c.calendars[same] = { ...entry, on: c.calendars[same].on };
-      said.push(`${name}: ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} next week.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}${r.strange.length ? ` I don't know the time zone "${r.strange[0]}", so some hours may be off.` : ''}`);
+      said.push(`${name}: ${r.busy.length} event${r.busy.length === 1 ? '' : 's'} in the next two months.${r.unread ? ` ${r.unread} monthly or yearly repeats were skipped.` : ''}${r.strange.length ? ` I don't know the time zone "${r.strange[0]}", so some hours may be off.` : ''}`);
     } catch { said.push(`Couldn't read ${f.name}. It needs to be an .ics calendar file.`); }
   }
   notes = { [c.id]: `${said.join(' ')} Tick the ones that should make ${c.name} busy.` }; recount(c);
@@ -205,11 +205,11 @@ $('reset').onclick = () => { fresh(); $('msg').value = FIRST; draw(); };
 
 function start(saved) {
   fresh(); $('msg').value = FIRST;
-  if (saved?.v === 5) { ({ cast, s, who, drafts } = saved); $('msg').value = drafts[who] ?? ''; }
+  if (saved?.v === 6) { ({ cast, s, who, drafts } = saved); $('msg').value = drafts[who] ?? ''; }
   draw();
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ v: 5, s, cast, who, drafts: { ...drafts, [who]: $('msg').value } }));
+hot?.snapshot?.(() => ({ v: 6, s, cast, who, drafts: { ...drafts, [who]: $('msg').value } }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 window.claude?.use?.('sample').then(x => { sample = x; });
 window.claude?.use?.('downloads').then(x => { downloads = x; draw(); });

@@ -20,7 +20,7 @@ export function serve({ port = +process.env.PORT || 3000, data = process.env.DAT
       if (get && path === '/') { res.writeHead(200, HTML); return res.end(page); }
       if (get && path === '/healthz') { res.writeHead(200); return res.end('ok'); }
       if (get && /^\/p\/[\w-]{16}$/.test(path)) { res.writeHead(200, { ...HTML, 'x-robots-tag': 'noindex' }); return res.end(plan); }
-      const parts = []; let size = 0; for await (const c of req) { size += c.length; if (size > 70000) { res.writeHead(413, { connection: 'close' }); return res.end(); } parts.push(c); }
+      const parts = []; let size = 0; for await (const c of req) { size += c.length; if (size > 100000) { res.writeHead(413, { connection: 'close' }); return res.end(); } parts.push(c); }
       const ip = (trust && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
       const out = await app.fetch(new Request(`${secure ? 'https' : 'http'}://${req.headers.host || 'localhost'}${req.url}`, { method: req.method, headers: Object.entries(req.headers).filter(([, v]) => typeof v === 'string'), body: get ? undefined : Buffer.concat(parts) }), ip);
       res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(Buffer.from(await out.arrayBuffer()));
