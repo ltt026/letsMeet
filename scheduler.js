@@ -55,10 +55,10 @@ export function openings({ people, windows, length, confirmed = [], max = 4 }) {
   const runs = [], whole = Math.ceil(length / BLOCK) * BLOCK; // "12 to 5", not "12 to 4:45", for a 45-minute meeting
   for (const s of ok) {
     const r = runs.at(-1);
-    if (r && s.start === r.last + BLOCK) { r.last = s.start; r.end = s.start + whole; r.best = Math.max(r.best, s.best); }
-    else runs.push({ start: s.start, last: s.start, end: s.start + whole, best: s.best });
+    if (r && s.start === r.last + BLOCK) { r.last = s.start; r.end = s.start + whole; r.best = Math.max(r.best, s.best); r.now = Math.max(r.now, s.now); }
+    else runs.push({ start: s.start, last: s.start, end: s.start + whole, best: s.best, now: s.now });
   }
-  return runs.sort((a, b) => b.best - a.best || a.start - b.start).slice(0, max)
+  return runs.sort((a, b) => b.best - a.best || b.now - a.now || a.start - b.start).slice(0, max)
     .sort((a, b) => a.start - b.start).map(({ start, end }) => ({ start, end }));
 }
 

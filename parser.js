@@ -29,6 +29,8 @@ const WRONG = /\b(wrong (number|person)|not (in|on|part of) (this|the|that|your)
 // "I'm coming", "my shift got cancelled so i can come". Only when there's no day, time or condition attached.
 const COMING = /\b(i can (still )?(come|make it|be there|go|join)|ill (be there|come|join|make it)|im (coming|joining|in|free)|count me in|can i (still )?(come|join))\b/;
 const CATCH = /\d|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(if|unless|until|till|maybe|might|only|but|not|cant|dont|think|probably|after|before|except|morning|afternoon|evening|night|when|class|bed)\b/;
+// Asking for another time is a request, not an answer: the times already offered may still be fine.
+const SUGGEST = /\b(can|could|should|cant|couldnt) (we|it|u|you|this|everyone) (just |please |pls |also |maybe |all )?(do|make|move|switch|push|change|have|be|meet|try|go|reschedule)\b|\b(what|how|wbu|hbu) ?(about|abt)\b|\b(is|would|are) .{2,30}\b(possible|an option|better|work instead)\b|\b(any|some) (other|different|more) (times?|days?|options?|slots?)\b|\b(a|an|another) ?(different|other)? (time|day)\b|\breschedul|\b(move|push|switch|change) (it|this|the (time|day|meeting))\b|\binstead\b|\bwould be better\b|\b(id|i would|would) (rather|prefer) (do|have|to)?\b/;
 const LATER = /^(gotta (ask|check)|have to (ask|check)|need to (ask|check)|let me check|ill (check|get back to you|let you know)|get back to you|not sure yet|dont know yet|give me a (sec|min|minute|bit)|one sec|hold on|brb|busy (right now|rn)|ill (reply|answer) later|can i (reply|answer|tell you) later|in class( rn| right now)?|driving( rn| right now)?)\b/;
 const ZONE = /\b(est|edt|cst|cdt|mst|mdt|pst|pdt|gmt|utc|eastern|pacific|my time|your time)\b/;
 const NOT_NEXT_WEEK = /\b(today|tonight|tomorrow|tmrw|tmr|this week|week after|next month|following week|in two weeks)\b/;
@@ -125,7 +127,7 @@ const NEG = /\b(no|not|nah|nope|cant|cannot|wont|busy|unavailable|bad|never|dont
 const HEDGE = /\b(idk|maybe|might|not sure|unsure|depends|possibly|probably|i think|kinda|perhaps)\b/;
 
 // Words the rules fully understand. One unknown word means the message may say something they'd miss.
-const KNOWN = new RegExp('^(\\d{1,2}(:\\d\\d)?(am|pm|a|p|ish|s)?|(mon|tue|wed|thu|fri)[a-z]*|' + `i|im|id|ill|a|an|the|on|at|or|and|to|til|till|until|from|after|past|before|by|between|of|for|me|my|is|are|its|it|be|would|do|can|could|cant|cannot|wont|not|no|nah|nope|yes|yeah|yep|sure|ok|okay|but|except|only|just|any|day|days|time|times|all|everyday|weekdays|anytime|whenever|week|next|that|this|free|busy|works?|work|good|fine|great|better|best|open|available|unavailable|have|got|class|classes|practice|shift|lab|morning|mornings|afternoon|afternoons|evening|evenings|night|nights|noon|too|early|late|rather|prefer|go|sorry|instead|both|ngl|tho|lol|pls|omg|srry|clear|totally|really|also|perfect|ones|one|only|every|either|around|about|like|onwards?|later|earlier|than|thanks|idk|maybe|might|probably|hmm|dont|doesnt|now|actually|nvm|still|come|make|wait|leave|btwn|btw`.replace(/\s/g, '') + ')$');
+const KNOWN = new RegExp('^(\\d{1,2}(:\\d\\d)?(am|pm|a|p|ish|s)?|(mon|tue|wed|thu|fri)[a-z]*|' + `i|im|id|ill|a|an|the|on|at|or|and|to|til|till|until|from|after|past|before|by|between|of|for|me|my|is|are|its|it|be|would|do|can|could|cant|cannot|wont|not|no|nah|nope|yes|yeah|yep|sure|ok|okay|but|except|only|just|any|day|days|time|times|all|everyday|weekdays|anytime|whenever|week|next|that|this|free|busy|works?|work|good|fine|great|better|best|open|available|unavailable|have|got|class|classes|practice|shift|lab|morning|mornings|afternoon|afternoons|evening|evenings|night|nights|noon|too|early|late|rather|prefer|go|sorry|instead|both|ngl|tho|lol|pls|omg|srry|clear|totally|really|also|perfect|ones|one|only|every|either|around|about|like|onwards?|later|earlier|than|thanks|idk|maybe|might|probably|hmm|dont|doesnt|now|actually|nvm|still|come|make|wait|we|what|how|possible|move|different|other|another|reschedule|switch|push|should|leave|btwn|btw`.replace(/\s/g, '') + ')$');
 
 // Decides whether a model is needed at all. sure: false means "ask the model".
 export function read(text, ctx) {
@@ -179,10 +181,12 @@ export function parseRules(text, { windows }) {
       if (until) times.push({ kind: 'free', day: d, from: to, to: DAY_END });
     }
   }
-  const ok = checkTimes(times);
+  const ok = checkTimes(times), ruledOut = lead === 'no' ? windows.map(w => ({ kind: 'busy', ...w })) : []; // "can't make it, can we do Friday?"
+  if (!ok.length && SUGGEST.test(t) && !HEDGE.test(t)) return { intent: 'suggest', times: ruledOut };
   if (HEDGE.test(t) || (!ok.length && !lead) || (lost && !ok.length)) {
     return { intent: 'unclear', times: ok, followup: ok.length ? `Just checking, is that ${describe(ok)}?` : null };
   }
+  if (SUGGEST.test(t) && !ok.some(x => x.kind === 'avoid')) return { intent: 'suggest', times: [...ruledOut, ...ok] };
   return { intent: lead || 'times', times: ok };
 }
 
@@ -193,7 +197,7 @@ export function checkTimes(list) {
   })).filter(t => ['free', 'busy', 'avoid'].includes(t.kind) && ALL.includes(t.day) && t.from < t.to);
 }
 export function checkReply(r) {
-  if (!r || !['yes', 'no', 'times', 'out', 'wrong', 'chat', 'later', 'unclear'].includes(r.intent)) throw new Error('bad reply shape');
+  if (!r || !['yes', 'no', 'times', 'suggest', 'out', 'wrong', 'chat', 'later', 'unclear'].includes(r.intent)) throw new Error('bad reply shape');
   const times = checkTimes(r.times);
   if (r.intent === 'times' && !times.length) return { intent: 'unclear', times: [], followup: null };
   // The bot words this question itself, so a "yes" always confirms exactly what gets saved.
@@ -205,9 +209,10 @@ export const buildPrompt = (text, { windows, history = [], title = 'meeting' }) 
 ${windows.map((w, i) => `${i + 1}. ${DAYS[w.day]} ${hourLabel(w.from)} to ${hourLabel(w.to)} (day ${w.day}, ${w.from} to ${w.to})`).join('\n')}
 Only Mon-Fri, 9:00 to 22:00 is being considered.
 
-Return only JSON: {"intent": "yes"|"no"|"times"|"out"|"wrong"|"later"|"chat"|"unclear", "times": [{"kind":"free"|"busy"|"avoid","day":0-4,"from":number,"to":number}], "followup": string|null}
+Return only JSON: {"intent": "yes"|"no"|"times"|"suggest"|"out"|"wrong"|"later"|"chat"|"unclear", "times": [{"kind":"free"|"busy"|"avoid","day":0-4,"from":number,"to":number}], "followup": string|null}
 
 - "yes": all of those times work. "no": none of them do. "times": anything more specific, including "not Friday" or "after 8 is fine".
+- "suggest": they ask to use a different time ("can we do Wed instead?", "what about 6?", "any other times?"). Put the time they want in times as "free", or leave times empty if they named none. Asking doesn't mean the suggested times are bad: add those as "busy" only if they also said they can't make them.
 - "out": they can't or won't come at any time. "wrong": they say they shouldn't be in this meeting, or it's the wrong person.
 - "later": they'll answer later or need to check something first ("give me an hour", "waiting on my schedule"), and gave no answer yet.
 - "chat": small talk with no answer in it, like "thanks".
