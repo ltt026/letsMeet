@@ -1,6 +1,6 @@
 # Edge cases
 
-168 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+185 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -144,6 +144,26 @@
 - [x] two optional people join late, one after the other
 - [x] not mistaken for a yes: "i can come if my shift ends early"
 - [x] not mistaken for a yes: "i don't think i can make it"
+
+## Asking for a different time
+
+- [x] before it locks: Alex is asked, and the other times are still open to them
+- [x] Alex offers it: everyone gets the new option, and it can win
+- [x] Alex says no: they hear it and can still pick a listed time
+- [x] a time someone needed is busy: told so, with what that day does have
+- [x] no time named: asked for one, and the next text counts as the idea
+- [x] after it locks: the old time stays on until everyone agrees, then the same invite moves
+- [x] after it locks: one person says no, so it stays and everyone hears
+- [x] after it locks: someone ignores the move, so it stays
+- [x] Alex keeps the time: only the person who asked hears
+- [x] can't make it, but suggests another day: Alex hears both, and saying no leads to the usual choice
+- [x] Alex moves it himself: others are checked first, and "wed" for a 7pm meeting means around 7
+- [x] asking for a time that was already on the list just picks it
+- [x] naming a whole day respects their own calendar
+- [x] two people suggest different times
+- [x] changes their idea: only the latest is asked about
+- [x] suggesting something else while a move is being checked
+- [x] "can we do 30 min instead" is still about length
 
 ## Awkward minutes
 

@@ -74,6 +74,7 @@ function status(p) {
   if (p.out) return "Can't come";
   if (s.phase === 'cancelled') return 'Cancelled';
   if (p.organizer && s.decisions.length) return 'Decision needed';
+  if (s.move?.ids.includes(p.id)) return 'Asked to move';
   if (s.locked !== null) return { no: 'Busy then', unknown: 'Not confirmed' }[statusAt(p, s.locked, s.length)] || 'Coming';
   if (p.asked) return p.guess ? 'Clarifying' : p.nudged ? 'Nudged' : 'Asked';
   return p.questions ? 'Answered' : s.phase === 'organizer' ? 'Waits for Alex' : 'Not needed yet';
@@ -85,12 +86,12 @@ function chips(p) {
   if (q) return q.text.slice(1);
   if (!p.invited) return ['can i come'];
   if (p.out) return ['actually i can make it'];
-  if (p.guess) return ['yes', 'no'];
-  if (s.locked !== null) return isIn(p) ? ["can't make it anymore"] : p.asked ? ['yes', 'no'] : ['actually i can make it'];
+  if (p.guess || s.move?.ids.includes(p.id)) return ['yes', 'no'];
+  if (s.locked !== null) return isIn(p) ? ["can't make it anymore", 'can we do another time?'] : p.asked ? ['yes', 'no'] : ['actually i can make it'];
   const c = [];
   if (p.organizer && bot.canLock(s)) c.push('lock it in now');
   if (p.asked) { const h = bot.toHours(p.asked[0]).from; if (h < 20) c.push(`nah but after ${(Math.floor(h) + 1) % 12 || 12} is fine`); }
-  if (p.asked && !p.organizer) c.push("i can't come at all", "i'm not supposed to be in this");
+  if (p.asked && !p.organizer) c.push('can we do another time?', "i can't come at all", "i'm not supposed to be in this");
   return c;
 }
 function headline() {
@@ -99,6 +100,7 @@ function headline() {
   if (s.phase === 'cancelled') return ['Cancelled', 'Everyone who was texted has been told.'];
   if (s.phase === 'done') return ['All done', 'The meeting has happened.'];
   if (s.phase === 'organizer') return ['No plan yet', `Waiting for Alex's times.${s.people.some(p => !p.organizer && p.heard) ? '' : ' Nobody else has been texted.'}`];
+  if (s.move) return [label(s.locked), `Checking ${label(s.move.start)} with ${s.move.ids.map(i => person(s, i).name).join(', ')}. This time stays on until they agree.`, s.locked];
   if (s.locked !== null) return [label(s.locked), decide ? 'Locked, but Alex has something to decide.' : `Locked in after ${s.texts} texts from the group.`, s.locked];
   if (s.phase === 'stuck') return [label(s.near), "Closest option. It doesn't work for everyone needed.", s.near];
   const { start } = bot.plan(s);
