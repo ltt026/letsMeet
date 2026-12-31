@@ -5,7 +5,22 @@
 //   A calendar event beats a "free" statement unless that statement is firm.
 export const BLOCK = 30 * 60e3;
 
-const onCalendar = (p, t) => p.calendar.some(e => e.start < t + BLOCK && e.end > t);
+// Calendars can hold months of events and get checked thousands of times per plan, so each one is merged and sorted once, then searched.
+const merged = new WeakMap();
+function stretches(calendar) {
+  let m = merged.get(calendar);
+  if (!m || m.size !== calendar.length) {
+    m = { size: calendar.length, start: [], end: [] };
+    for (const e of [...calendar].sort((a, b) => a.start - b.start)) if (m.end.length && e.start <= m.end.at(-1)) m.end[m.end.length - 1] = Math.max(m.end.at(-1), e.end); else { m.start.push(e.start); m.end.push(e.end); }
+    merged.set(calendar, m);
+  }
+  return m;
+}
+function onCalendar(p, t) {
+  const { start, end } = stretches(p.calendar); let lo = 0, hi = start.length; // the last stretch that starts before this block ends
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (start[mid] < t + BLOCK) lo = mid + 1; else hi = mid; }
+  return lo > 0 && end[lo - 1] > t;
+}
 function blockStatus(p, t) {
   for (let i = p.said.length - 1; i >= 0; i--) {
     const s = p.said[i];
@@ -49,7 +64,7 @@ function score(people, windows, length) {
 
 // The few open stretches worth asking about, so each person can check them all in one go.
 // confirmed: ids who must already have said yes (the organizer, once they've gone first).
-export function openings({ people, windows, length, confirmed = [], max = 4 }) {
+export function openings({ people, windows, length, confirmed = [], max = 4, spread = false }) {
   const ok = score(people, windows, length).filter(s => !s.blocked.length &&
     people.every((p, i) => !confirmed.includes(p.id) || s.st[i] === 'yes' || s.st[i] === 'maybe'));
   const runs = [], whole = Math.ceil(length / BLOCK) * BLOCK; // "12 to 5", not "12 to 4:45", for a 45-minute meeting
@@ -58,7 +73,10 @@ export function openings({ people, windows, length, confirmed = [], max = 4 }) {
     if (r && s.start === r.last + BLOCK) { r.last = s.start; r.end = s.start + whole; r.best = Math.max(r.best, s.best); r.now = Math.max(r.now, s.now); }
     else runs.push({ start: s.start, last: s.start, end: s.start + whole, best: s.best, now: s.now });
   }
-  return runs.sort((a, b) => b.best - a.best || b.now - a.now || a.start - b.start).slice(0, max)
+  runs.sort((a, b) => b.best - a.best || b.now - a.now || a.start - b.start);
+  // Over a long stretch, equally good times are picked from across it, not just the first few days.
+  const top = spread ? runs.filter(r => r.best === runs[0].best && r.now === runs[0].now) : [], n = Math.min(max, top.length);
+  return (top.length > max ? Array.from({ length: n }, (_, i) => top[Math.round(i * (top.length - 1) / (n - 1))]) : runs.slice(0, max))
     .sort((a, b) => a.start - b.start).map(({ start, end }) => ({ start, end }));
 }
 

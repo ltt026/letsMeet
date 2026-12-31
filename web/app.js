@@ -2,13 +2,13 @@
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import * as bot from '../core/engine.js';
 import * as view from '../core/view.js';
-import { spanLabel } from '../core/engine.js';
+import { spanLine } from '../core/engine.js';
 import { buildPrompt, checkReply } from '../core/parser.js';
 import { redact } from '../core/contacts.js';
 import { statusAt } from '../core/scheduler.js';
 import { toPlan, toReal, validZone } from '../core/zone.js';
 
-const HOUR = 36e5, DAY = 24 * HOUR, KEEP = 30 * DAY;
+const HOUR = 36e5, DAY = 24 * HOUR, KEEP = 30 * DAY, COOKIE = 400 * DAY;
 // Per day. Addresses get generous limits because a whole campus can share one.
 export const LIMITS = { plansPerAddress: 50, joinsPerAddress: 400, aiPerAddress: 300, textsPerPerson: 120, textsPerPlan: 800, plansAll: 5000, aiAll: 3000 };
 const HEADERS = { 'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'", 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex', 'cache-control': 'no-store' };
@@ -33,14 +33,19 @@ export function createApp({ store, ai = null, secret = newId(32), limits = {}, n
     if (h < 9) w += (9 - h) * HOUR; else if (h >= 21) w += (33 - h) * HOUR;
     return toReal(w, tz);
   }
-  const save = (p, byPerson = true) => store.save(p.id, p.s, wake(p), byPerson ? now() : null); // nudges don't keep an abandoned plan alive
-  const load = id => { const p = store.plan(id); if (!p) throw new Stop(404, "This plan doesn't exist, or it's been over 30 days."); p.s.now = toPlan(now(), p.tz); return p; };
+  // Plans are deleted 30 days after the last message or the last day they cover, whichever is later.
+  const neededUntil = ({ s, tz }) => ['start', 'cancelled'].includes(s.phase) ? now() : Math.max(now(), toReal(s.locked ?? bot.lastDay(s), tz));
+  const save = (p, byPerson = true) => store.save(p.id, p.s, wake(p), byPerson ? neededUntil(p) : null); // nudges don't keep an abandoned plan alive
+  const load = id => { const p = store.plan(id); if (!p) throw new Stop(404, "This plan doesn't exist, or it's been deleted."); p.s.now = toPlan(now(), p.tz); return p; };
+
+  // How much of a calendar to ask for: today to the end of the plan, and at least two months, so new dates don't need the file again.
+  const covers = ({ s }) => { const today = Math.floor(s.now / DAY) * DAY; return [today, Math.max(today + 60 * DAY, ['start', 'cancelled', 'done'].includes(s.phase) ? 0 : bot.lastDay(s))]; };
 
   // What one person's screen needs, and nothing about anyone else beyond a name and a status.
   function screen(p, me) {
     const { s } = p, who = bot.person(s, me), claimed = who.organizer ? store.claimed(p.id) : null, [head, line] = view.headline(s);
-    const asking = who.asked && !who.guess ? { key: askKey(who), at: who.chat.findLastIndex(m => m.options), times: who.asked.map(spanLabel) } : null;
-    return { version: p.version, me: who.name, organizer: who.organizer, zone: p.tz, head, line, title: s.title, open: !['start', 'confirm'].includes(s.phase), ended: ['cancelled', 'done'].includes(s.phase), connected: who.connected, week: [toReal(s.monday, p.tz), toReal(s.monday + 5 * DAY, p.tz)],
+    const asking = who.asked && !who.guess ? { key: askKey(who), at: who.chat.findLastIndex(m => m.options), times: who.asked.map(x => spanLine(s, x)) } : null;
+    return { version: p.version, me: who.name, organizer: who.organizer, zone: p.tz, head, line, title: s.title, open: !['start', 'confirm'].includes(s.phase), ended: ['cancelled', 'done'].includes(s.phase), connected: who.connected, covers: covers(p).map(t => toReal(t, p.tz)),
       chat: who.chat.map(m => ({ mine: m.from === 'me', text: m.text, intro: m.intro })), asking, chips: view.chips(s, who),
       invite: s.locked !== null && view.isIn(s, who) ? 'add' : who.holds && (s.dead ?? s.locked) != null ? 'remove' : null, invited: who.chat.findLastIndex(m => m.invite),
       people: s.phase === 'start' ? [] : s.people.filter(q => q.invited).map(q => ({ id: who.organizer ? q.id : undefined, name: q.name, needed: q.required, status: claimed && !q.organizer && !claimed.has(q.id) && s.phase !== 'cancelled' ? "Hasn't opened the link" : view.status(s, q), opened: !q.organizer && claimed?.has(q.id) })) };
@@ -62,12 +67,12 @@ export function createApp({ store, ai = null, secret = newId(32), limits = {}, n
       bot.startPlan(s, plan);
     } else if (next === 'read') {
       let { reply, ai: may } = bot.understand(s, who, text);
-      if (may && ai) { const prompt = buildPrompt(redact(text), { ...bot.context(s, who), history: who.chat.slice(-7, -1).map(m => ({ ...m, text: redact(m.text) })) }); bot.usedAI(s, who); const raw = await askAI(prompt, ip); if (raw) try { reply = checkReply(raw); } catch {} }
+      if (may && ai) { const prompt = buildPrompt(redact(text), { ...bot.context(s, who), history: who.chat.slice(-7, -1).map(m => ({ ...m, text: redact(m.text) })) }); bot.usedAI(s, who); const raw = await askAI(prompt, ip); if (raw) try { reply = checkReply(raw, bot.frame(s)); } catch {} }
       bot.reply(s, me, reply);
     }
   }
 
-  const cookie = (id, token) => `lm=${token}; Path=/p/${id}; HttpOnly; SameSite=Lax; Max-Age=${KEEP / 1000}${secure ? '; Secure' : ''}`;
+  const cookie = (id, token) => `lm=${token}; Path=/p/${id}; HttpOnly; SameSite=Lax; Max-Age=${COOKIE / 1000}${secure ? '; Secure' : ''}`;
   const tokenOf = req => /(?:^|; ?)lm=([\w-]{20,60})/.exec(req.headers.get('cookie') ?? '')?.[1];
   const meIn = (req, p) => { const t = tokenOf(req), me = t && store.who(hash(t), p.id); return me && bot.person(p.s, me) ? me : null; };
   const enter = (p, person, status = 200, more = {}) => { const token = newId(24); store.join(hash(token), p.id, person); return json({ ok: true, ...more }, status, { 'set-cookie': cookie(p.id, token) }); };
@@ -87,9 +92,9 @@ export function createApp({ store, ai = null, secret = newId(32), limits = {}, n
       if (!/\p{L}/u.test(name)) throw new Stop(400, 'What should the others call you?');
       if (!text) throw new Stop(400, 'What are you planning?');
       count(`plans ${from(ip)}`, max.plansPerAddress, 'Too many new plans from here today. Try again tomorrow.'); count('plans', max.plansAll, 'letsMeet is full for today. Try again tomorrow.');
-      const id = newId(12), here = toPlan(now(), tz), s = bot.newState([{ id: 'g0', name, organizer: true }], bot.nextMonday(here));
-      Object.assign(s, { links: true, uid: id, now: here }); const p = { id, tz, s, version: 1 };
-      await hear(p, 'g0', text, null, ip); store.addPlan(id, tz, s, wake(p), now());
+      const id = newId(12), here = toPlan(now(), tz), s = bot.newState([{ id: 'g0', name, organizer: true }], bot.nextMonday(here), here);
+      Object.assign(s, { links: true, uid: id }); const p = { id, tz, s, version: 1 };
+      await hear(p, 'g0', text, null, ip); store.addPlan(id, tz, s, wake(p), neededUntil(p));
       return enter(p, 'g0', 201, { id });
     }
     const m = /^\/p\/([\w-]{16})(?:\/(\w+(?:\.ics)?))?$/.exec(url.pathname); if (!m) throw new Stop(404, 'Nothing here.');
@@ -106,7 +111,7 @@ export function createApp({ store, ai = null, secret = newId(32), limits = {}, n
       return new Response(bot.invite(p.s, who, t => toReal(t, p.tz)), { headers: { ...HEADERS, 'content-type': 'text/calendar; charset=utf-8', 'content-disposition': 'inline; filename="letsmeet.ics"' } });
     }
     if (!post) throw new Stop(404, 'Nothing here.');
-    const b = await body(req, what === 'calendar' ? 60000 : 4000);
+    const b = await body(req, what === 'calendar' ? 90000 : 4000);
     return inTurn(id, async () => {
       const p = load(id), { s } = p;
       if (what === 'join') {
@@ -135,11 +140,12 @@ export function createApp({ store, ai = null, secret = newId(32), limits = {}, n
         await hear(p, me, text, typeof b.key === 'string' ? `${me} ${b.key.slice(0, 40)}` : null, ip);
       } else if (what === 'pick') {
         if (!who.asked || who.guess || b.ask !== askKey(who)) throw new Stop(409, 'The times changed while you were looking. Here are the new ones.');
-        const r = view.picked(who, Array.isArray(b.on) ? b.on : []); s.quiet = 0; bot.addMine(s, me, r.text); bot.reply(s, me, r.reply);
+        const r = view.picked(s, who, Array.isArray(b.on) ? b.on : []); s.quiet = 0; bot.addMine(s, me, r.text); bot.reply(s, me, r.reply);
       } else if (what === 'calendar') {
-        const lo = s.monday, hi = s.monday + 5 * DAY;
-        const busy = (Array.isArray(b.busy) ? b.busy : []).slice(0, 400).filter(e => Number.isFinite(e?.[0]) && Number.isFinite(e?.[1]) && Math.abs(e[0]) < 8e15 && Math.abs(e[1]) < 8e15).map(e => ({ start: Math.max(lo, toPlan(e[0], p.tz)), end: Math.min(hi, toPlan(e[1], p.tz)) })).filter(e => e.end > e.start);
-        s.quiet = 0; bot.setCalendar(s, me, busy);
+        const [lo, hi] = covers(p);
+        const busy = (Array.isArray(b.busy) ? b.busy : []).slice(0, 2000).filter(e => Number.isFinite(e?.[0]) && Number.isFinite(e?.[1]) && Math.abs(e[0]) < 8e15 && Math.abs(e[1]) < 8e15).map(e => ({ start: Math.max(lo, toPlan(e[0], p.tz)), end: Math.min(hi, toPlan(e[1], p.tz)) })).filter(e => e.end > e.start);
+        busy.sort((a, b) => a.start - b.start); const joined = []; for (const e of busy) if (joined.length && e.start <= joined.at(-1).end) joined.at(-1).end = Math.max(joined.at(-1).end, e.end); else joined.push(e);
+        s.quiet = 0; bot.setCalendar(s, me, joined);
       } else throw new Stop(404, 'Nothing here.');
       save(p); p.version++; return json(screen(p, me));
     });

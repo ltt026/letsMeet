@@ -7,6 +7,7 @@ const CAST = [
   { id: 'sam', phone: '+17135550104', name: 'Sam', week: [[0,10,12,'Class'],[1,14,16,'Class'],[2,10,12,'Class'],[3,18,22,'Work'],[4,14,17,'Lab']] },
 ];
 export const makeCast = monday => CAST.map(({ week, ...c }) => {
-  const events = week.map(([d, a, b, what]) => ({ start: at(monday, d, a), end: at(monday, d, b), what }));
+  // The same week over and over, from this one to about two months out.
+  const events = [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap(w => week.map(([d, a, b, what]) => ({ start: at(monday, d + 7 * w, a), end: at(monday, d + 7 * w, b), what })));
   return { ...c, connected: true, events, calendars: [{ name: 'Sample', on: true, events }] };
 });
