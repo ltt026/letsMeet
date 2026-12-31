@@ -1,6 +1,6 @@
 # Edge cases
 
-203 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
+213 situations that could come up in production, each with a test in `test/edge.test.js`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -189,6 +189,18 @@
 - [x] changing one thing keeps guests it did not mention
 - [x] AI reads of the plan are capped
 
+## Using the bot as a free chatbot
+
+- [x] nothing the AI writes in reply to a guest is ever shown
+- [x] a place the organizer never wrote is dropped
+- [x] a long prompt is cut before it is ever sent
+
+## When Alex's changes can't be read
+
+- [x] second miss: he gets the plan as a form to fix
+- [x] the form is read exactly, without AI
+- [x] AI handing back the same plan counts as not understanding
+
 ## Awkward minutes
 
 - [x] "until 9:15" never books past 9:15
@@ -250,7 +262,11 @@
 
 ## Keeping AI calls down
 
-- [x] one unclear reply cannot start a chain of AI calls
+- [x] confusing replies: two AI reads at most, then an exact format, then Alex is told, and it never loops
+- [x] the exact format is read without AI: "Thu 7pm-9pm"
+- [x] the exact format is read without AI: "thursday 7:30 pm - 9 pm; fri 3pm to 5pm"
+- [x] almost the exact format still goes to AI
+- [x] if AI is down, an unclear reply gets the exact format instead of a guess
 - [x] after the AI asks "so Friday?", a yes is free
 - [x] "no" to the AI's guess means wrong guess, not "no times work"
 - [x] small talk after it locks costs nothing
@@ -262,5 +278,5 @@
 
 - [x] 40-person group is planned quickly
 - [x] big groups get short texts, but the invite still lists everyone
-- [x] a normal plan makes no AI calls
+- [x] taps, numbers and a plain yes or no never use AI
 - [x] cost adds up correctly

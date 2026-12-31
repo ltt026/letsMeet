@@ -1,6 +1,6 @@
 // The conversation: takes messages in, updates state, writes the bot's texts. State is plain JSON.
 import { BLOCK, decide, openings, startsIn, statusAt } from './scheduler.js';
-import { buildPlanPrompt, checkPlan, describe, mergePlan, quick, DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, read } from './parser.js';
+import { buildPlanPrompt, checkPlan, describe, mergePlan, parseForm, planForm, quick, DAY_START, DAY_END, DAYS, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, read } from './parser.js';
 
 export const at = (monday, day, h) => {
   const d = new Date(monday);
@@ -19,10 +19,10 @@ const cap = t => t[0].toUpperCase() + t.slice(1);
 // cast: [{id,name,organizer,connected,events:[{start,end,what}]}]
 export function newState(cast, monday) {
   return {
-    monday, phase: 'start', title: '', length: 0, options: [], locked: null, was: null, texts: 0, decisions: [], ai: 0, limits: [], place: null, now: null, meeting: 0, seq: 0, seen: [], hurry: false, lastAsk: null, move: null, draft: null, planAI: 0,
+    monday, phase: 'start', title: '', length: 0, options: [], locked: null, was: null, texts: 0, decisions: [], ai: 0, limits: [], place: null, now: null, meeting: 0, seq: 0, seen: [], hurry: false, lastAsk: null, move: null, draft: null, planAI: 0, planMiss: 0,
     people: cast.map(c => ({
       id: c.id, name: c.name, organizer: !!c.organizer, connected: c.connected, calendar: c.connected ? c.events : [],
-      required: true, invited: false, out: null, asked: null, guess: null, questions: 0, nudged: 0, stopped: false, late: false, eager: false, heard: false, holds: false, knows: false, list: null, wants: false, savedSeq: null, ai: 0, unread: 0, chat: [], said: [],
+      required: true, invited: false, out: null, asked: null, guess: null, questions: 0, nudged: 0, stopped: false, late: false, eager: false, heard: false, holds: false, knows: false, list: null, wants: false, misses: 0, savedSeq: null, ai: 0, unread: 0, chat: [], said: [],
     })),
   };
 }
@@ -49,19 +49,20 @@ export const context = (s, p) => {
   return { windows: w.map(toHours), title: s.title };
 };
 
-// Reading a reply: rules first, and AI only when it's worth it. Returns { reply, ai }.
-// Each person gets one AI read per question. After that the bot asks for numbers, so one unclear reply can't start a chain of paid calls.
-export const AI_PER_QUESTION = 1, AI_PER_MEETING = 10;
+// Reading a reply. AI reads anything that needs interpreting, because in tests the plain rules made nearly all the silent mistakes
+// (see bench/two-step.js). Taps, numbers and a plain yes or no never need it. Returns { reply, ai }: if ai is true, ask AI, and use
+// reply only if that fails. Each question gets two AI reads at most, then the bot asks for an exact format, so a muddle can't run up a bill.
+export const AI_PER_QUESTION = 2, aiPerMeeting = s => 10 + 3 * group(s).length;
 export function understand(s, p, text) {
-  const { reply, sure } = read(text, context(s, p));
-  if (sure) return { reply, ai: false };
+  const { reply, plain, sure } = read(text, context(s, p));
+  if (plain) return { reply, ai: false };
   const waiting = p.asked || p.guess || p.wants || moving(s, p);
   if (!waiting && !mattersFor(text)) return { reply: { intent: 'chat', times: [] }, ai: false };
-  if (p.ai < AI_PER_QUESTION && s.ai < AI_PER_MEETING) return { reply, ai: true };
-  return { reply: { intent: 'unclear', times: [], numbers: true }, ai: false };
+  return { reply: sure ? reply : { intent: 'unclear', times: [], exact: true, text }, ai: p.ai < AI_PER_QUESTION && s.ai < aiPerMeeting(s) };
 }
 export const usedAI = (s, p) => { p.ai++; s.ai++; };
 // A question with a list. intro is the text without the list, for screens that draw the list as buttons.
+const EXACT = 'Thu 7pm-9pm, Fri 3pm-5pm';
 const tellOptions = (p, intro) => { p.list = p.asked; p.guess = null; tell(p, `${intro}\n${numbered(p.asked)}`, { intro, options: p.asked }); };
 
 // ---- questions only the organizer can answer ----
@@ -301,22 +302,24 @@ export const PLAN_AI = 5; // most AI reads of the plan itself, corrections inclu
 // rules: what the plain rules make of it (null if they see nothing to change). prompt and check: for asking AI instead.
 export function readPlan(s, text) {
   const old = s.phase === 'confirm' ? planNow(s) : s.phase === 'start' ? s.draft : null, names = contacts(s);
+  const form = parseForm(text, names, old); if (form) return { rules: form, ai: false };
   const fresh = !old || looksLikeKickoff(text, names) && s.phase !== 'confirm', from = fresh ? null : old, rules = from ? mergePlan(from, text, names) : parseKickoff(text, names);
-  return { rules, ai: s.planAI < PLAN_AI, prompt: buildPlanPrompt(text, names, from), check: raw => checkPlan(raw, text, names, rules, from) };
+  return { rules, ai: s.planAI < PLAN_AI, prompt: buildPlanPrompt(text, names, from), check: raw => { const k = checkPlan(raw, text, names, rules, from); return from && same(k, from) ? null : k; } };
 }
+const same = (a, b) => planForm(a) === planForm(b) && !a.unknown?.length && !a.surprise?.length; // it saw nothing to change
 const planNow = s => { const on = s.people.filter(p => !p.organizer && p.invited); return { title: s.title, mins: s.length / 60e3, stated: true, invited: on.map(p => p.name), optional: on.filter(p => !p.required).map(p => p.name), limits: s.limits.map(w => ({ kind: 'free', ...toHours(w) })), place: s.place }; };
 export function startPlan(s, k) {
   const org = boss(s), others = contacts(s), changing = s.phase === 'confirm';
-  if (!k) return tell(org, changing ? 'I didn\'t catch what to change. Try "make it 45 min", "only Friday" or "Sam doesn\'t have to come".' : `Who's it with? I can text ${some(others)}.`);
+  if (!k) return tell(org, !changing ? `Who's it with? I can text ${some(others)}.` : s.planMiss++ ? `Let's do it exactly. Copy this, fix what's wrong and send it back:\n${planForm(planNow(s))}` : 'I didn\'t catch what to change. Try "make it 45 min", "only Friday" or "Sam doesn\'t have to come".');
   const stop = text => { tell(org, text); if (!changing) s.draft = k; };
   if (k.twins.length) return stop(`Which one: ${k.twins.join(' or ')}? Send it again with the full name.`);
   const gone = k.invited.filter(n => s.people.find(p => p.name === n).stopped), invited = k.invited.filter(n => !gone.includes(n));
   if (gone.length && !invited.length) return stop(`${list(gone)} asked me not to text them, so you'll have to ask yourself.`);
   if (!invited.length) return stop(`${k.unknown.length ? `I don't have a number for ${list(k.unknown)}. ` : ''}Who's it with? I can text ${some(others)}.`);
   if (s.now !== null && s.now >= s.monday) s.monday = nextMonday(s.now);
-  Object.assign(s, { phase: 'confirm', draft: null, title: k.title, length: k.mins * 60e3, options: [], locked: null, was: null, near: null, dead: null, decisions: [], place: k.place ?? null, seq: 0, hurry: false, lastAsk: null, move: null, ai: 0,
+  Object.assign(s, { phase: 'confirm', draft: null, planMiss: 0, title: k.title, length: k.mins * 60e3, options: [], locked: null, was: null, near: null, dead: null, decisions: [], place: k.place ?? null, seq: 0, hurry: false, lastAsk: null, move: null, ai: 0,
     meeting: s.meeting + (changing ? 0 : 1), planAI: changing ? s.planAI : 0, limits: k.limits.map(l => ({ start: at(s.monday, l.day, l.from), end: at(s.monday, l.day, l.to) })) });
-  for (const p of s.people) Object.assign(p, { out: null, asked: null, guess: null, questions: 0, ai: 0, nudged: 0, late: false, eager: false, heard: p.organizer, holds: false, knows: false, list: null, wants: false, said: [], savedSeq: null,
+  for (const p of s.people) Object.assign(p, { out: null, asked: null, guess: null, questions: 0, ai: 0, nudged: 0, late: false, eager: false, heard: p.organizer, holds: false, knows: false, list: null, wants: false, misses: 0, said: [], savedSeq: null,
     invited: p.organizer || invited.includes(p.name), required: !k.optional.includes(p.name) });
   showPlan(s, [k.stated ? '' : "You didn't say how long, so I guessed an hour.", gone.length ? `${list(gone)} asked me not to text them, so I left them off.` : '', k.unknown.length ? `I don't have a number for ${list(k.unknown)}, so they're not on it.` : '',
     k.surprise.length ? `I left ${list(k.surprise)} off, since it sounds like a surprise.` : '', k.otherWeek ? 'I can only plan next week, Mon to Fri, for now.' : '', k.repeats ? "I can't do repeats yet, so I'll find the first one." : ''].filter(Boolean));
@@ -331,6 +334,7 @@ export function confirmPlan(s) { if (s.phase !== 'confirm') return; s.phase = 'o
 // The organizer's texts while the plan is waiting for a yes. Nobody else knows about it yet.
 function checkingPlan(s, p, c, text) {
   const t = text.trim(), r = quick(t);
+  if (parseForm(t, contacts(s))) return 'plan';
   if (t === PLAN_BUTTONS[0] || r?.intent === 'yes' || /^(yes |yeah |yep )?(looks?|sounds?|thats) (right|good|great|correct|perfect)( to me)?[.!]*$|^(go|go ahead|send it|do it|lgtm|confirm(ed)?)[.!]*$/i.test(t.replace(/'/g, ''))) { confirmPlan(s); return 'done'; }
   if (t === PLAN_BUTTONS[1] || r?.intent === 'no') { tell(p, 'What should I change? Like "make it 45 min", "only Friday" or "Sam doesn\'t have to come".'); return 'done'; }
   if (r && ['chat', 'later', 'media'].includes(r.intent)) { tell(p, r.intent === 'media' ? 'I can only read text. Does the plan look right?' : "No rush. I won't text anyone until you say the plan looks right."); return 'done'; }
@@ -384,10 +388,17 @@ function handle(s, id, r) {
   }
   if (r.intent === 'unclear') {
     p.guess = r.times.length ? r.times : null;
-    if (r.numbers) return p.asked ? tellOptions(p, 'Let me make this easier. Just send the numbers that work, or "none":') : tell(p, s.locked !== null ? `Not sure I followed. Can you make ${label(s.locked)}? Just yes or no.` : `Not sure I followed. Text a day and time, like "not Friday" or "Thursday after 8".`);
-    return tell(p, r.followup || (r.about ? `I'm a bot helping ${org.name} find a time for a ${s.title.toLowerCase()}. ` : "Didn't catch that. ") +
-      (s.locked !== null ? `Can you make ${label(s.locked)}?` : 'Which of those times work? You can also just tell me when you\'re free.'));
+    if (r.about) return tell(p, `I'm a bot helping ${org.name} find a time for a ${s.title.toLowerCase()}. ${s.locked !== null ? `Can you make ${label(s.locked)}?` : 'Which of those times work?'}`);
+    p.misses++;
+    // First ask them to confirm our best guess. Then ask for an exact format. Then get the organizer, rather than going in circles.
+    if (p.misses > 2 && !p.guess && !p.organizer) {
+      if (p.misses === 3) tell(org, `I can't work out ${p.name}'s answer${r.text ? `: "${r.text.trim().slice(0, 120)}"` : ''}. Could you check with them?`);
+      return tell(p, `Sorry, I still can't read that. I've let ${org.name} know. You can also send the exact times, like "${EXACT}".`);
+    }
+    if (r.exact || p.misses > 1 && !p.guess) return p.asked ? tellOptions(p, `Let me make this easier. Send just the numbers that work, or the exact times like "${EXACT}", or "none":`) : tell(p, s.locked !== null ? `Not sure I followed. Can you make ${label(s.locked)}? Just yes or no.` : `Not sure I followed. Send the exact times, like "${EXACT}".`);
+    return tell(p, r.followup || `Didn't catch that. ${s.locked !== null ? `Can you make ${label(s.locked)}?` : "Which of those times work? You can also just tell me when you're free."}`);
   }
+  p.misses = 0;
   let { intent, times } = r;
   if (moving(s, p)) { // "does the new time work?"
     const w = { start: s.move.start, end: s.move.start + whole(s) };
@@ -403,7 +414,7 @@ function handle(s, id, r) {
   }
   if (p.guess && intent === 'no' && !times.length) { // "no, that's not what I meant", not "none of them work"
     p.guess = null;
-    return p.asked ? tellOptions(p, 'OK, which of these work? Just send the numbers, or "none":') : tell(p, `OK. Text a day and time, like "not Friday".`);
+    return p.asked ? tellOptions(p, `OK, which of these work? Send the numbers, or the exact times like "${EXACT}", or "none":`) : tell(p, `OK. Send the exact times, like "${EXACT}".`);
   }
   if (s.locked === null && !p.asked && !p.organizer && intent === 'yes' && !times.length && !p.guess && !fits(s, p) && (s.phase !== 'asking' || !soon(s, s.options).length)) {
     p.eager = p.late = true; // no times on the table right now, so remember to ask
@@ -717,7 +728,7 @@ function askAnyway(s, p, hi) {
 }
 function ask(s, p, text, options) {
   options = soon(s, options); if (!options.length) return;
-  p.asked = options; p.questions++; p.nudged = 0; p.ai = 0; if (p.organizer) s.lastAsk = 'times';
+  p.asked = options; p.questions++; p.nudged = 0; p.ai = 0; p.misses = 0; if (p.organizer) s.lastAsk = 'times';
   tellOptions(p, text);
 }
 function stuck(s) {

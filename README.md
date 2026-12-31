@@ -50,23 +50,29 @@ Every one of these is tested, along with [many stranger ones](EDGE_CASES.md).
 
 <div align="center"><img src="docs/locked-in.png" alt="A locked-in plan after Sam joins late, with a button to update the calendar invite" width="860"></div>
 
-## Keeping AI cheap
+## Reading people
 
-AI reads the organizer's first text, since a mistake there reaches everyone, and the organizer checks the result before anyone is texted. After that, taps and simple replies never touch AI. For free-typed replies, plain rules answer only when they're sure, and AI reads the rest, with hard limits:
+Taps, numbers and a plain "yes" or "no" never touch AI. A small model reads everything else, starting with the organizer's first text, and the organizer approves that plan before anyone is texted.
 
-- one AI read per person per question, then the bot asks for numbers instead
-- ten per meeting at most
-- none for small talk once a time is locked
+When it isn't sure, it doesn't guess:
 
-**How well it reads people**, on 105 typed replies kept aside while building:
+1. It asks the person to confirm its best guess
+2. Then it asks for the numbers that work, or an exact format like `Thu 7pm-9pm`
+3. Then it tells the organizer, instead of going in circles
 
-| | Share of replies | Right when it answered |
-|---|---|---|
-| Plain rules | 30% | 88% |
-| Small AI model | 70% | 93% |
-| **Together** | **100%** | **91%** |
+Each question gets two AI reads at most, and small talk after a time is locked gets none.
 
-The replies were written by AI to sound like students, so treat this as a starting point until there are real ones. The AI row was run by giving a small Claude model the app's exact prompts in batches. Rerun the rules part with `node bench/replies.js held`.
+**Is one AI read enough?** On 105 replies kept aside while building:
+
+| | Right | Asked to be sure | Wrong without asking |
+|---|---|---|---|
+| Rules first, AI when unsure (before) | 96% | 1% | 3% |
+| **AI first (now)** | **99%** | **1%** | **0%** |
+| Two AI reads that must agree | 94% | 3% | 3% |
+
+A second read made the same mistakes as the first, so it wasn't worth twice the calls. First texts are right 94% of the time (78% with rules alone), and the organizer checks every one.
+
+The messages were written by AI to sound like students, and the model read them in batches, so real accuracy will be lower. Rerun it with `node bench/two-step.js bench/readings`.
 
 The demo shows a running estimate of what those calls would cost on the API.
 
