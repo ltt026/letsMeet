@@ -13,6 +13,7 @@ In order. Everything below this section is the longer list.
 5. [x] Decided and built in the demo: AI reads the organizer's first text, the organizer confirms the plan before anyone is texted, and each person picks which calendars count
 6. [ ] Build the kickoff questions (location, format, guests, times)
 7. [ ] Build the web link version, with the demo moved to `demo/`
+8. [ ] Add usage limits and abuse protection before anything texts real people (see Limits and abuse)
 
 ## Ground rules for the web app
 
@@ -89,6 +90,32 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 
 - [x] AI reads the organizer's first text, and the plan is shown back before anyone is texted
 - [ ] Measure how well AI reads first texts: `node bench/kickoffs.js held --prompts FILE`, then `--answers FILE`. Rules alone get 78% fully right
+
+## Limits and abuse
+
+Must be in place before real texting goes live, since every text and AI read costs money. Already in the demo: one AI read per question, 10 per meeting, 5 per plan, texts cut at 500 characters, one nudge per question, and STOP.
+
+**Spending**
+- [ ] Hard monthly caps on AI and texting, with an alert at half. At the cap, AI turns off and the plain rules take over
+- [ ] Daily AI and text limits per person and per phone number, counted on the server, not in the browser
+- [ ] Keep API keys on the server only
+
+**Spam and harassment**
+- [ ] Verify the organizer's phone number before they can plan anything
+- [ ] Limits on plans per day, guests per plan and new numbers texted per day, starting low for new accounts
+- [ ] A guest's first text says who invited them and how to stop. No reply means one nudge, then silence
+- [ ] STOP blocks that number across every plan and organizer, not just this one
+- [ ] Stop someone being invited, removed and re-invited over and over
+- [ ] Let guests block an organizer or report a plan, and pause organizers who get reported
+- [ ] Don't pass on links or abusive text in names, titles, places or "running late" messages
+
+**Attacks**
+- [ ] Limit sign-ups, code requests and web link visits per device and address
+- [ ] Hard-to-guess web links that expire, and never show one guest's calendar to another
+- [ ] Check that incoming texts really come from the texting provider
+- [ ] Block texts to premium-rate and unexpected countries, a common way to run up bills
+- [ ] Keep testing texts that try to give the AI orders
+- [ ] Log what hit a limit without storing message contents, and have one switch that stops all sending
 
 ## Scheduling gaps
 
