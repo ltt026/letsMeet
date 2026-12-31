@@ -1,1 +1,1 @@
-{ "name": "lets-meet", "private": true, "type": "module", "scripts": { "test": "node --test test/*.test.js", "cases": "node cases.js", "start": "npx serve ." } }
+{ "name": "lets-meet", "private": true, "type": "module", "scripts": { "test": "node --test test/*.test.js", "cases": "node cases.js", "start": "INSECURE_COOKIES=1 node --env-file-if-exists=.env web/server.js", "text-setup": "node --env-file=.env web/text-setup.js", "demo": "python3 -m http.server 8123" } }

@@ -1,6 +1,8 @@
 # Storing numbers, contacts and calendars
 
-This is the design for the real app. The demo keeps everything in the browser and uses made-up numbers.
+This is the design for the texting version. The demo keeps everything in the browser and uses made-up numbers.
+
+**The web version needs much less.** `web/store.js` has three tables: `plans` (the plan and its messages), `members` (a scrambled key for each person's browser) and `usage` (daily counts). With texting or email on, it also keeps Linq's ID for each chat, and email addresses until the plan is deleted. There are no phone numbers or accounts, addresses are kept only as a daily scrambled code, and a plan is deleted 30 days after anyone last touched it.
 
 ## Rules
 

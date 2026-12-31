@@ -1,6 +1,6 @@
 // Scores parseKickoff against labelled first texts. node bench/kickoffs.js dev|held [--show]
 // --prompts FILE writes the prompts; --answers FILE scores a model's answers ({"id","answer"} per line).
-import { readFileSync, writeFileSync } from 'node:fs'; import { buildPlanPrompt, checkPlan, parseKickoff } from '../parser.js';
+import { readFileSync, writeFileSync } from 'node:fs'; import { buildPlanPrompt, checkPlan, parseKickoff } from '../core/parser.js';
 const arg = n => process.argv[process.argv.indexOf(n) + 1], has = n => process.argv.includes(n);
 const set = process.argv[2] || 'held', show = process.argv.includes('--show');
 const rows = readFileSync(new URL(`kickoffs-${set}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map(l => JSON.parse(l));

@@ -1,25 +1,28 @@
 # To do
 
-Things to actually build, roughly in order inside each section. The current version is a simulation.
+Things to actually build, roughly in order inside each section. What's built and what isn't proven yet is at the top of the [README](README.md).
 
 ## Next up
 
 In order. Everything below this section is the longer list.
 
-1. [ ] Try the overnight preview, then merge `overnight` into `main` and update the original demo
+1. [ ] Set up free texting and do one fake plan with a second phone ([docs/TEST.md](docs/TEST.md))
 2. [ ] Add a way to save replies from the demo, with the person's okay, along with what the bot understood and what was right
-3. [ ] Test with 3 to 5 friends and note where they get stuck
+3. [ ] Run 3 to 5 real plans with friends and note where they get stuck
 4. [ ] Email Lilie about 2027 competition dates and small prototype funding
 5. [x] Decided and built in the demo: AI reads the organizer's first text, the organizer confirms the plan before anyone is texted, and each person picks which calendars count
 6. [ ] Build the kickoff questions (location, format, guests, times)
-7. [ ] Build the web link version, with the demo moved to `demo/`
-8. [ ] Add usage limits and abuse protection before anything texts real people (see Limits and abuse)
+7. [x] Build the web link version, with the demo moved to `demo/` 
+   - [ ] Pick a host and put it online
+   - [ ] Try it on real phones, including adding the invite
+   - [ ] Turn on AI with a key and a small spending cap
+8. [ ] Finish the limits and abuse list before it goes public. The basics are in, enough for a test with friends
 
 ## Ground rules for the web app
 
-- [ ] **Keep the demo.** Move it to `demo/` and leave it runnable. Never delete it. Commit `f2dd8ca` is a full working copy from before the web app.
-- [ ] Move `scheduler.js`, `parser.js`, `engine.js`, `calendar.js` and `cost.js` to `core/`, used by both the demo and the web app, so there's one copy of the logic
-- [ ] Keep the demo's tests running with everything else
+- [x] **Keep the demo.** It's in `demo/` and still runs. Never delete it. Commit `f2dd8ca` is a full working copy from before the web app.
+- [x] Move `scheduler.js`, `parser.js`, `engine.js`, `calendar.js` and `cost.js` to `core/`, used by both the demo and the web app, so there's one copy of the logic
+- [x] Keep the demo's tests running with everything else
 
 ## Kickoff: what the bot asks the organizer
 
@@ -28,7 +31,9 @@ Read as much as possible from the first text, then ask only for what's missing, 
 **Always needed**
 - [ ] Guests: who's coming, and who is required or optional
 - [ ] Length
-- [ ] Date range: next week, this week, or specific dates
+- [x] Date range: any dates in the next year, up to 62 days per plan
+- [ ] Sensible hours by type, so a dinner isn't offered at 9am
+- [ ] Times before 9am and after 10pm
 - [ ] Format: in person, video call or phone
 
 **Ask only when it matters**
@@ -59,7 +64,7 @@ Read as much as possible from the first text, then ask only for what's missing, 
 ## Calendars and accounts
 
 - [ ] Accounts and a database
-- [ ] Store chat messages as their own rows instead of inside the plan, so a plan stays small to load and save
+- [x] Measured storing messages separately: not worth it. A 30-person plan is 62 KB and loads in under a millisecond
 - [ ] Connect Google and Apple calendars once, before the first plan, storing only busy times
 - [ ] Keep the numbered list for anyone who hasn't connected
 
@@ -81,7 +86,7 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 
 ## Getting it to people
 
-- [ ] Web link people can answer from any phone
+- [x] Web link people can answer from any phone
 - [ ] App Clip on the same link
 - [ ] Real texting, with consent and STOP handled by the provider too
 - [ ] Privacy policy
@@ -98,10 +103,26 @@ How it should be stored is in [docs/DATA.md](docs/DATA.md).
 
 - [x] Add someone by texting their name and number, at any point in a plan
 - [x] Numbers never go to AI, and STOP blocks the number, not the name
-- [ ] Join link for people the organizer has no number for
+- [x] Join link for people the organizer has no number for
 - [ ] Pick one person from the phone's contacts in the iPhone app, without uploading the address book
 - [ ] Verify numbers by code before showing anyone their data
 - [ ] Delete numbers that were never used, and everything about a person on request
+
+## Where people can use it
+
+`core/engine.js` only deals in people and messages, so each of these is a new file next to `web/text.js`.
+
+- [x] Web link
+- [x] Texts, through Linq (needs trying for real)
+- [x] Email updates (needs trying for real)
+- [ ] Replying to emails
+- [ ] Texts from our own Mac with `imsg`, if it works on the current macOS
+- [ ] GroupMe bot
+- [ ] Slack app, for clubs, labs and project teams
+- [ ] Discord bot
+- [ ] WhatsApp, for friends outside the US
+- [ ] Instagram and Messenger, if people ask
+- [ ] Work out how a bot in a group chat should behave: listen only when mentioned, and ask people privately
 
 ## Limits and abuse
 
@@ -111,8 +132,8 @@ Must be in place before real texting goes live, since every text and AI read cos
 - [ ] Hard monthly caps on AI and texting, with an alert at half. At the cap, AI turns off and the plain rules take over
 - [x] Daily AI limits in the shared logic: 20 per person, 40 per chat. Cancelling, starting over or adding people doesn't reset them
 - [ ] Count those limits on the server by verified phone number, plus a daily limit per organizer across all their chats and one for the whole service
-- [ ] Same for texts sent
-- [ ] Keep API keys on the server only
+- [x] Daily limits on texts and emails sent, for the whole service
+- [x] Keep API keys on the server only
 - [ ] Make the AI useless for anything else: the server builds the prompt and accepts only a short text from a verified number in an active plan, caps the answer's length, and returns only checked times, never the model's words. (The demo already never shows what the model writes to guests)
 - [ ] No public "ask AI" address of any kind, and alerts when one number or plan uses far more than usual
 
@@ -126,9 +147,9 @@ Must be in place before real texting goes live, since every text and AI read cos
 - [ ] Don't pass on links or abusive text in names, titles, places or "running late" messages
 
 **Attacks**
-- [ ] Limit sign-ups, code requests and web link visits per device and address
-- [ ] Hard-to-guess web links that expire, and never show one guest's calendar to another
-- [ ] Check that incoming texts really come from the texting provider
+- [x] Limit new plans, joins and new emails per address
+- [x] Hard-to-guess web links that expire, and never show one guest's calendar to another
+- [x] Check that incoming texts really come from the texting provider
 - [ ] Block texts to premium-rate and unexpected countries, a common way to run up bills
 - [ ] Keep testing texts that try to give the AI orders
 - [ ] Log what hit a limit without storing message contents, and have one switch that stops all sending
@@ -136,8 +157,8 @@ Must be in place before real texting goes live, since every text and AI read cos
 ## Scheduling gaps
 
 - [ ] More than one plan at a time
-- [ ] This week, weekends and later weeks
-- [ ] Different time zones
+- [x] This week, weekends and later weeks
+- [ ] Different time zones: guests are told which zone the times are in, but can't see them in their own
 - [ ] Repeating meetings
 - [ ] Guests bringing someone
 

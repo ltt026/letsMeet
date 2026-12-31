@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { parseRules, read, checkReply, parseKickoff } from '../parser.js';
+import { parseRules, read, checkReply, parseKickoff } from '../core/parser.js';
 const ctx = { windows: [{ day: 3, from: 19, to: 22 }, { day: 4, from: 15, to: 17 }] }; // asked about Thu 7-10pm and Fri 3-5pm
 const F = (day, from, to = 22) => ({ kind: 'free', day, from, to }), B = (day, from = 9, to = 22) => ({ kind: 'busy', day, from, to }), A = (day, from, to) => ({ kind: 'avoid', day, from, to });
 const cases = [

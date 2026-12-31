@@ -1,8 +1,8 @@
-import { statusAt } from '../scheduler.js';
+import { statusAt } from '../core/scheduler.js';
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { deliver } from './play.js';
-import { understand, newState, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../engine.js';
-import { makeCast } from '../cast.js'; import { SCENARIOS, FIRST } from '../scenarios.js';
+import { understand, newState, reply, person, label, nextMonday, place, invite, decideFor, question, canLock, lockNow, tick } from '../core/engine.js';
+import { makeCast } from '../demo/cast.js'; import { SCENARIOS, FIRST } from '../demo/scenarios.js';
 const mon = nextMonday(new Date(2026, 11, 30));
 const go = (text = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can', edit = c => c) => { const s = newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };
 const send = (s, id, text) => { if (deliver(s, id, text) === 'read') reply(s, id, understand(s, person(s, id), text).reply); };
