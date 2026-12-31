@@ -1,0 +1,210 @@
+{"id":"dev-0","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"dev-7","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"dev-9","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19.5,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-10","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15.75,"to":17}],"followup":null}}
+{"id":"dev-14","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-15","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-22","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"dev-25","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"dev-26","answer":{"intent":"suggest","times":[{"kind":"busy","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17},{"kind":"free","day":2,"from":19,"to":22}],"followup":null}}
+{"id":"dev-27","answer":{"intent":"times","times":[{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-28","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":20,"to":22}],"followup":null}}
+{"id":"dev-32","answer":{"intent":"times","times":[{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-33","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-34","answer":{"intent":"unclear","times":[],"followup":"Good question, I'll check the length with the organizer. Does Thu evening or Fri afternoon work for you?"}}
+{"id":"dev-37","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-38","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-41","answer":{"intent":"times","times":[{"kind":"free","day":4,"from":15,"to":16.5}],"followup":null}}
+{"id":"dev-43","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":20.5,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-49","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-50","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-54","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":21.25},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-58","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"dev-59","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":20.5},{"kind":"free","day":4,"from":16,"to":17}],"followup":null}}
+{"id":"dev-63","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":21}],"followup":null}}
+{"id":"dev-64","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-65","answer":{"intent":"times","times":[{"kind":"busy","day":4,"from":15,"to":17},{"kind":"free","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"dev-70","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-78","answer":{"intent":"unclear","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":"So Thursday evening works for you, and Friday's out?"}}
+{"id":"dev-83","answer":{"intent":"unclear","times":[{"kind":"busy","day":4,"from":15,"to":17},{"kind":"free","day":3,"from":19,"to":22}],"followup":"So Thursday only if your shift gets covered, and not Friday?"}}
+{"id":"dev-84","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"dev-86","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"dev-89","answer":{"intent":"unclear","times":[],"followup":"Not sure yet, I'll find out. Does Thu evening or Fri afternoon work for you?"}}
+{"id":"dev-92","answer":{"intent":"unclear","times":[],"followup":"Which one works for you, Thu 7-10pm or Fri 3-5pm?"}}
+{"id":"dev-100","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-104","answer":{"intent":"unclear","times":[],"followup":"Is that a yes to one of the times, or a maybe?"}}
+{"id":"held-2","answer":{"intent":"unclear","times":[],"followup":"Still getting answers, I'll share who's coming once it's set. Does Thu or Fri work for you?"}}
+{"id":"held-5","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":16}],"followup":null}}
+{"id":"held-6","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-7","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"held-9","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-11","answer":{"intent":"unclear","times":[{"kind":"free","day":3,"from":19,"to":22}],"followup":"So Thursday only if Jake's coming, right?"}}
+{"id":"held-17","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-19","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"held-20","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-25","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-26","answer":{"intent":"times","times":[{"kind":"free","day":4,"from":16,"to":17}],"followup":null}}
+{"id":"held-29","answer":{"intent":"times","times":[{"kind":"free","day":4,"from":15.5,"to":17},{"kind":"busy","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"held-32","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":20,"to":21.5}],"followup":null}}
+{"id":"held-35","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"held-37","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-43","answer":{"intent":"unclear","times":[{"kind":"free","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":"Just to check, you're only in if it's on Zoom?"}}
+{"id":"held-50","answer":{"intent":"unclear","times":[{"kind":"free","day":4,"from":15,"to":17}],"followup":"So Friday afternoon works for you, yeah?"}}
+{"id":"held-51","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"held-60","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"held-64","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-68","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"held-70","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-73","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":22}],"followup":null}}
+{"id":"held-74","answer":{"intent":"times","times":[{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-77","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-79","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-81","answer":{"intent":"unclear","times":[],"followup":"Not sure yet, I'll find out. Does Thu evening or Fri afternoon work for you?"}}
+{"id":"held-84","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-88","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-90","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":20,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-91","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"held-98","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-99","answer":{"intent":"unclear","times":[],"followup":"Still gathering answers. Does Thu evening or Fri afternoon work for you?"}}
+{"id":"held-100","answer":{"intent":"times","times":[{"kind":"free","day":3,"from":19,"to":21},{"kind":"busy","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"held-104","answer":{"intent":"times","times":[{"kind":"busy","day":3,"from":19,"to":22},{"kind":"free","day":4,"from":15,"to":17}],"followup":null}}
+{"id":"dev-1","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-2","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"dev-4","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-8","answer":{"intent":"unclear","times":[{"kind":"avoid","day":2,"from":18,"to":21}],"followup":"So just Wed night, and Mon and Tue are out?"}}
+{"id":"dev-11","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":12},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-12","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":15,"to":17}],"followup":null}}
+{"id":"dev-17","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-18","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-20","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":11,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-21","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-36","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":12.5},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-39","answer":{"intent":"unclear","times":[],"followup":"Which two work, Mon, Tue or Wed?"}}
+{"id":"dev-40","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"dev-44","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-45","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":11,"to":13},{"kind":"free","day":2,"from":18,"to":20}],"followup":null}}
+{"id":"dev-48","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18.75,"to":21}],"followup":null}}
+{"id":"dev-51","answer":{"intent":"unclear","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":"So all three are maybes, is any of them a yes?"}}
+{"id":"dev-53","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-57","answer":{"intent":"unclear","times":[{"kind":"free","day":2,"from":18,"to":21}],"followup":"So Wed only if your coach cancels practice, right?"}}
+{"id":"dev-61","answer":{"intent":"times","times":[{"kind":"free","day":2,"from":18,"to":20}],"followup":null}}
+{"id":"dev-66","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"dev-67","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-71","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":20.5}],"followup":null}}
+{"id":"dev-74","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":19.5,"to":21}],"followup":null}}
+{"id":"dev-79","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"dev-81","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":20}],"followup":null}}
+{"id":"dev-88","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-91","answer":{"intent":"unclear","times":[],"followup":"Not sure yet, I'll check with the organizer. Which of these times works for you?"}}
+{"id":"dev-97","answer":{"intent":"times","times":[{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-101","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"dev-102","answer":{"intent":"unclear","times":[],"followup":"Not sure yet, I'll check. Do you have a time that works?"}}
+{"id":"held-0","answer":{"intent":"unclear","times":[{"kind":"free","day":1,"from":14,"to":15.5}],"followup":"So Tuesday 2 to 3:30 only, right?"}}
+{"id":"held-1","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-4","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-10","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":17},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-14","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-16","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-21","answer":{"intent":"unclear","times":[],"followup":"Not sure yet, I'll let you know. Does one of these times work for you?"}}
+{"id":"held-22","answer":{"intent":"unclear","times":[{"kind":"free","day":1,"from":14,"to":18}],"followup":"So Tuesday works, yeah?"}}
+{"id":"held-23","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-27","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"held-30","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":12,"to":13},{"kind":"free","day":1,"from":14.5,"to":16}],"followup":null}}
+{"id":"held-31","answer":{"intent":"times","times":[{"kind":"busy","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-34","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-36","answer":{"intent":"unclear","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18}],"followup":"Monday or Tuesday, not Wed, right?"}}
+{"id":"held-38","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18}],"followup":null}}
+{"id":"held-40","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"held-41","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-42","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-44","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-46","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-47","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":14,"to":18}],"followup":null}}
+{"id":"held-49","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":16,"to":18}],"followup":null}}
+{"id":"held-53","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-55","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-56","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":14,"to":16}],"followup":null}}
+{"id":"held-59","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13}],"followup":null}}
+{"id":"held-63","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18},{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-65","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"held-67","answer":{"intent":"times","times":[{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-71","answer":{"intent":"unclear","times":[],"followup":"I'm the scheduling bot helping set up this project meeting. Does any of these times work for you?"}}
+{"id":"held-76","answer":{"intent":"times","times":[{"kind":"free","day":2,"from":19,"to":21}],"followup":null}}
+{"id":"held-82","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":14,"to":17.5},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-86","answer":{"intent":"times","times":[{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-87","answer":{"intent":"times","times":[{"kind":"free","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-89","answer":{"intent":"unclear","times":[{"kind":"free","day":2,"from":18,"to":21}],"followup":"Wed evening works, but do you also mean Wed morning, 9 to 12?"}}
+{"id":"held-92","answer":{"intent":"times","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"free","day":1,"from":15.5,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":null}}
+{"id":"held-94","answer":{"intent":"unclear","times":[{"kind":"free","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18},{"kind":"busy","day":2,"from":18,"to":21}],"followup":"So Monday only, if you get a ride?"}}
+{"id":"held-95","answer":{"intent":"times","times":[{"kind":"busy","day":0,"from":10,"to":13},{"kind":"busy","day":1,"from":14,"to":18}],"followup":null}}
+{"id":"held-97","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"dev-3","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-5","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-6","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-13","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-16","answer":{"intent":"unclear","times":[{"kind":"free","day":1,"from":18,"to":21}],"followup":"So you're in only if your sister doesn't need the car, right?"}}
+{"id":"dev-19","answer":{"intent":"unclear","times":[],"followup":"It's a project group meeting. Can you do Tuesday 6 to 9pm?"}}
+{"id":"dev-23","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-24","answer":{"intent":"unclear","times":[],"followup":"Do you lean yes or no on Tuesday 6 to 9pm?"}}
+{"id":"dev-29","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-30","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"dev-31","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18,"to":19}],"followup":null}}
+{"id":"dev-35","answer":{"intent":"unclear","times":[],"followup":"Just to check, does Tuesday 6 to 9pm work for you?"}}
+{"id":"dev-42","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":20,"to":21}],"followup":null}}
+{"id":"dev-46","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":19,"to":20.5}],"followup":null}}
+{"id":"dev-47","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-52","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18.5,"to":20.5}],"followup":null}}
+{"id":"dev-55","answer":{"intent":"unclear","times":[],"followup":"There's only one option, Tuesday 6 to 9pm. Does that work?"}}
+{"id":"dev-56","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-60","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"dev-62","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":19.5,"to":21}],"followup":null}}
+{"id":"dev-68","answer":{"intent":"unclear","times":[],"followup":"I can't see other people's replies. Does Tuesday 6 to 9pm work for you?"}}
+{"id":"dev-69","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"dev-72","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-73","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-75","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"dev-76","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":19,"to":21}],"followup":null}}
+{"id":"dev-77","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-80","answer":{"intent":"later","times":[],"followup":null}}
+{"id":"dev-82","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-85","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-87","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"dev-90","answer":{"intent":"unclear","times":[],"followup":"It's not mandatory. Just let me know if Tuesday 6 to 9pm works."}}
+{"id":"dev-93","answer":{"intent":"unclear","times":[],"followup":"Is that a yes for Tuesday 6 to 9pm, or a no?"}}
+{"id":"dev-94","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18,"to":20}],"followup":null}}
+{"id":"dev-95","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-96","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-98","answer":{"intent":"unclear","times":[],"followup":"I'm an automated scheduling bot. Does Tuesday 6 to 9pm work for you?"}}
+{"id":"dev-99","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"dev-103","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"held-3","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18,"to":19.75}],"followup":null}}
+{"id":"held-8","answer":{"intent":"unclear","times":[{"kind":"free","day":1,"from":18,"to":21}],"followup":"So Tuesday evening works if your lab ends on time, right?"}}
+{"id":"held-12","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-13","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":20,"to":21}],"followup":null}}
+{"id":"held-15","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-18","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-24","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18,"to":20}],"followup":null}}
+{"id":"held-28","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18,"to":19.5}],"followup":null}}
+{"id":"held-33","answer":{"intent":"suggest","times":[{"kind":"busy","day":1,"from":18,"to":21},{"kind":"free","day":2,"from":9,"to":22}],"followup":null}}
+{"id":"held-39","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-45","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-48","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"held-52","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-54","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-57","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-58","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-61","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-62","answer":{"intent":"unclear","times":[],"followup":"Is that a no for Tuesday 6 to 9pm?"}}
+{"id":"held-66","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":18.5,"to":21}],"followup":null}}
+{"id":"held-69","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-72","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-75","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"held-78","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-80","answer":{"intent":"no","times":[],"followup":null}}
+{"id":"held-83","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":19.25,"to":21}],"followup":null}}
+{"id":"held-85","answer":{"intent":"times","times":[{"kind":"free","day":1,"from":19,"to":21}],"followup":null}}
+{"id":"held-93","answer":{"intent":"yes","times":[],"followup":null}}
+{"id":"held-96","answer":{"intent":"out","times":[],"followup":null}}
+{"id":"held-101","answer":{"intent":"wrong","times":[],"followup":null}}
+{"id":"held-102","answer":{"intent":"chat","times":[],"followup":null}}
+{"id":"held-103","answer":{"intent":"no","times":[],"followup":null}}

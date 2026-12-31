@@ -1,0 +1,105 @@
+{"setup": "B", "text": "tues until 3:30 then i have office hrs", "expect": "answer", "works": {"2": [14, 15.5]}, "hard": false}
+{"setup": "B", "text": "uhh lemme think. mondays lab, wednesdays work... yeah just tuesday", "expect": "answer", "works": {"2": [14, 18]}, "hard": false}
+{"setup": "A", "text": "who else is coming", "expect": "question", "hard": false}
+{"setup": "C", "text": "gotta leave by 7:45 but otherwise ya", "expect": "answer", "works": {"1": [18, 19.75]}, "hard": false}
+{"setup": "B", "text": "Good evening. I can attend on Monday or Wednesday. Unfortunately, Tuesday conflicts with my research assistantship.", "expect": "answer", "works": {"1": [10, 13], "3": [18, 21]}, "hard": false}
+{"setup": "A", "text": "thurs is wide open, friday i have to catch the 415 shuttle so i need to be done by 4", "expect": "answer", "works": {"1": [19, 22], "2": [15, 16]}, "hard": false}
+{"setup": "A", "text": "my roommate has ppl over thurs but i can just go to the library so yeah thats fine. fri is a no tho, flight at 4", "expect": "answer", "works": {"1": [19, 22]}, "hard": true}
+{"setup": "A", "text": "someone left a whole rotisserie chicken in the 3rd floor study lounge", "expect": "chat", "hard": false}
+{"setup": "C", "text": "should be fine if my lab ends on time but it usually doesnt lol", "expect": "ask", "hard": true}
+{"setup": "A", "text": "1 works. wait no i have rehearsal thurs. 2 works", "expect": "answer", "works": {"2": [15, 17]}, "hard": true}
+{"setup": "B", "text": "everything works except i have to leave by 5 on tues", "expect": "answer", "works": {"1": [10, 13], "2": [14, 17], "3": [18, 21]}, "hard": true}
+{"setup": "A", "text": "thurs works but only if jake is going, otherwise theres no point", "expect": "ask", "hard": true}
+{"setup": "C", "text": "that's literally the one night i have work 😭", "expect": "answer", "works": {}, "hard": true}
+{"setup": "C", "text": "i could make the last hour of that but thats it", "expect": "answer", "works": {"1": [20, 21]}, "hard": true}
+{"setup": "B", "text": "none of those im so sorry", "expect": "answer", "works": {}, "hard": false}
+{"setup": "C", "text": "bet", "expect": "answer", "works": {"1": [18, 21]}, "hard": false}
+{"setup": "B", "text": "lundi non, mardi oui, mercredi non", "expect": "answer", "works": {"2": [14, 18]}, "hard": false}
+{"setup": "A", "text": "Thursday evening would be preferable; I have a standing commitment on Friday afternoons and can't make that one.", "expect": "answer", "works": {"1": [19, 22]}, "hard": false}
+{"setup": "C", "text": "yessir 🫡", "expect": "answer", "works": {"1": [18, 21]}, "hard": false}
+{"setup": "A", "text": "in class rn will answer after", "expect": "later", "hard": false}
+{"setup": "A", "text": "both work", "expect": "answer", "works": {"1": [19, 22], "2": [15, 17]}, "hard": false}
+{"setup": "B", "text": "which building", "expect": "question", "hard": false}
+{"setup": "B", "text": "eh maybe tues idk", "expect": "ask", "hard": false}
+{"setup": "B", "text": "i work mon and wed so tues it is", "expect": "answer", "works": {"2": [14, 18]}, "hard": false}
+{"setup": "C", "text": "works til 8", "expect": "answer", "works": {"1": [18, 20]}, "hard": false}
+{"setup": "A", "text": "anytime thurs or fri is fine im literally doing nothing w my life", "expect": "answer", "works": {"1": [19, 22], "2": [15, 17]}, "hard": false}
+{"setup": "A", "text": "friday from 4", "expect": "answer", "works": {"2": [16, 17]}, "hard": false}
+{"setup": "B", "text": "ask me tmrw", "expect": "later", "hard": false}
+{"setup": "C", "text": "could do 6 to 7:30", "expect": "answer", "works": {"1": [18, 19.5]}, "hard": false}
+{"setup": "A", "text": "fri but i cant get there til 330, thurs is a no", "expect": "answer", "works": {"2": [15.5, 17]}, "hard": true}
+{"setup": "B", "text": "mon noon-1, tues 230-4", "expect": "answer", "works": {"1": [12, 13], "2": [14.5, 16]}, "hard": false}
+{"setup": "B", "text": "cant tues or wed", "expect": "answer", "works": {"1": [10, 13]}, "hard": false}
+{"setup": "A", "text": "thurs between 8 and 930", "expect": "answer", "works": {"1": [20, 21.5]}, "hard": false}
+{"setup": "C", "text": "no but wed works", "expect": "answer", "works": {}, "hard": true}
+{"setup": "B", "text": "lol no to all of em", "expect": "answer", "works": {}, "hard": false}
+{"setup": "A", "text": "thats what she said 💀", "expect": "chat", "hard": false}
+{"setup": "B", "text": "either mon or tues, i forget which one i said id cover at work", "expect": "ask", "hard": true}
+{"setup": "A", "text": "friday for sure, thursday i have chem lab til like 10", "expect": "answer", "works": {"2": [15, 17]}, "hard": false}
+{"setup": "B", "text": "wait i said monday but i meant tuesday", "expect": "answer", "works": {"2": [14, 18]}, "hard": true}
+{"setup": "C", "text": "si claro", "expect": "answer", "works": {"1": [18, 21]}, "hard": false}
+{"setup": "B", "text": "I will not be able to attend any meeting next week due to a family emergency. My apologies.", "expect": "out", "hard": false}
+{"setup": "B", "text": "all 3", "expect": "answer", "works": {"1": [10, 13], "2": [14, 18], "3": [18, 21]}, "hard": false}
+{"setup": "B", "text": "any except wednesday", "expect": "answer", "works": {"1": [10, 13], "2": [14, 18]}, "hard": false}
+{"setup": "A", "text": "could do either but only if its on zoom", "expect": "ask", "hard": false}
+{"setup": "B", "text": "this is his mom, he has a new number now", "expect": "wrong", "hard": true}
+{"setup": "C", "text": "geht leider nicht, hab Training bis 22 Uhr", "expect": "answer", "works": {}, "hard": false}
+{"setup": "B", "text": "I believe you have the wrong number. I am a retired teacher in Ohio.", "expect": "wrong", "hard": false}
+{"setup": "B", "text": "the middle one 🙏", "expect": "answer", "works": {"2": [14, 18]}, "hard": false}
+{"setup": "C", "text": "guess who just got an A on the orgo midterm 😎", "expect": "chat", "hard": false}
+{"setup": "B", "text": "tues after 4", "expect": "answer", "works": {"2": [16, 18]}, "hard": false}
+{"setup": "A", "text": "maybe friday? not sure tho", "expect": "ask", "hard": false}
+{"setup": "A", "text": "not thurs i got a midterm fri morning and im cooked", "expect": "answer", "works": {"2": [15, 17]}, "hard": true}
+{"setup": "C", "text": "nah", "expect": "answer", "works": {}, "hard": false}
+{"setup": "B", "text": "idc any of them", "expect": "answer", "works": {"1": [10, 13], "2": [14, 18], "3": [18, 21]}, "hard": false}
+{"setup": "C", "text": "yes. wait tuesday?? no", "expect": "answer", "works": {}, "hard": true}
+{"setup": "B", "text": "mon and tues, wed i have intramurals", "expect": "answer", "works": {"1": [10, 13], "2": [14, 18]}, "hard": false}
+{"setup": "B", "text": "only the first 2 hours of the tuesday one", "expect": "answer", "works": {"2": [14, 16]}, "hard": true}
+{"setup": "C", "text": "theres a home game that night so no", "expect": "answer", "works": {}, "hard": false}
+{"setup": "C", "text": "don't see why not", "expect": "answer", "works": {"1": [18, 21]}, "hard": true}
+{"setup": "B", "text": "not the monday one, im not waking up for that 😴", "expect": "answer", "works": {"2": [14, 18], "3": [18, 21]}, "hard": false}
+{"setup": "A", "text": "lemme check my calendar n get back to u", "expect": "later", "hard": false}
+{"setup": "C", "text": "yes that works", "expect": "answer", "works": {"1": [18, 21]}, "hard": false}
+{"setup": "C", "text": "tuesday is such an ugly word", "expect": "chat", "hard": true}
+{"setup": "B", "text": "m/w", "expect": "answer", "works": {"1": [10, 13], "3": [18, 21]}, "hard": false}
+{"setup": "A", "text": "wrong number bro", "expect": "wrong", "hard": false}
+{"setup": "B", "text": "ur texting me more than my mom does", "expect": "chat", "hard": false}
+{"setup": "C", "text": "yup but my last class gets out 620 so give me til 630", "expect": "answer", "works": {"1": [18.5, 21]}, "hard": true}
+{"setup": "B", "text": "wensday", "expect": "answer", "works": {"3": [18, 21]}, "hard": false}
+{"setup": "A", "text": "have covid lol cant make anything next week", "expect": "out", "hard": false}
+{"setup": "C", "text": "im the TA, im not part of the student meetings", "expect": "wrong", "hard": true}
+{"setup": "A", "text": "yuppp i can do both of thsoe", "expect": "answer", "works": {"1": [19, 22], "2": [15, 17]}, "hard": false}
+{"setup": "B", "text": "who tf is running this", "expect": "question", "hard": false}
+{"setup": "C", "text": "you got the other sam, sam k is the one in ur group", "expect": "wrong", "hard": true}
+{"setup": "A", "text": "thurs works for me", "expect": "answer", "works": {"1": [19, 22]}, "hard": false}
+{"setup": "A", "text": "fri", "expect": "answer", "works": {"2": [15, 17]}, "hard": false}
+{"setup": "C", "text": "next week is impossible for me, any day any time", "expect": "out", "hard": false}
+{"setup": "B", "text": "wed 7 onwards", "expect": "answer", "works": {"3": [19, 21]}, "hard": false}
+{"setup": "A", "text": "nah i got work both days", "expect": "answer", "works": {}, "hard": false}
+{"setup": "C", "text": "fs", "expect": "answer", "works": {"1": [18, 21]}, "hard": false}
+{"setup": "A", "text": "i dropped the class last week so i shouldnt be on this thread anymore", "expect": "wrong", "hard": true}
+{"setup": "C", "text": "ive never been free on a tuesday in my life and next week isnt gonna be the first", "expect": "answer", "works": {}, "hard": true}
+{"setup": "A", "text": "is it on zoom or in person", "expect": "question", "hard": false}
+{"setup": "B", "text": "tues is my only day w/o a million things. free from 2 till 5:30", "expect": "answer", "works": {"2": [14, 17.5]}, "hard": false}
+{"setup": "C", "text": "i have dinner w my gf at 6 but she eats fast so im good by 7:15", "expect": "answer", "works": {"1": [19.25, 21]}, "hard": true}
+{"setup": "A", "text": "sry for the late reply!! its been a week. ok so thurs my sister has a recital and i promised id go but friday afternoon im completely free so lets do that", "expect": "answer", "works": {"2": [15, 17]}, "hard": true}
+{"setup": "C", "text": "ill be there at 7 cuz of lab", "expect": "answer", "works": {"1": [19, 21]}, "hard": true}
+{"setup": "B", "text": "wed after 5 is fine", "expect": "answer", "works": {"3": [18, 21]}, "hard": true}
+{"setup": "B", "text": "3 hunnid percent wednesday", "expect": "answer", "works": {"3": [18, 21]}, "hard": false}
+{"setup": "A", "text": "either one lol im free", "expect": "answer", "works": {"1": [19, 22], "2": [15, 17]}, "hard": false}
+{"setup": "B", "text": "yeah 3 works, wed morning is perfect", "expect": "ask", "hard": true}
+{"setup": "A", "text": "thurs after dinner so like 8 onward, fri im good whenever", "expect": "answer", "works": {"1": [20, 22], "2": [15, 17]}, "hard": false}
+{"setup": "A", "text": "im out of town all week srry", "expect": "out", "hard": false}
+{"setup": "B", "text": "ok so monday im free, tuesday i have a dentist thing at 2 but itll be done by 330, and wednesday my mom is visiting so no", "expect": "answer", "works": {"1": [10, 13], "2": [15.5, 18]}, "hard": true}
+{"setup": "C", "text": "i guess 🙄 yeah", "expect": "answer", "works": {"1": [18, 21]}, "hard": false}
+{"setup": "B", "text": "ill come mon if someone gives me a ride, cant do the others", "expect": "ask", "hard": false}
+{"setup": "B", "text": "monday and tuesday r out", "expect": "answer", "works": {"3": [18, 21]}, "hard": true}
+{"setup": "C", "text": "in the hospital w a broken ankle, gonna miss this one 🙃", "expect": "out", "hard": true}
+{"setup": "B", "text": "ill be in cancun next week so zero chance ✌️", "expect": "out", "hard": false}
+{"setup": "A", "text": "Hi! Thank you for organizing. Both times suit my schedule. Best, Priya", "expect": "answer", "works": {"1": [19, 22], "2": [15, 17]}, "hard": false}
+{"setup": "A", "text": "what does everyone else want", "expect": "question", "hard": false}
+{"setup": "A", "text": "thu 7-9 ok, fri no", "expect": "answer", "works": {"1": [19, 21]}, "hard": false}
+{"setup": "C", "text": "stop texting me i dont know u", "expect": "wrong", "hard": false}
+{"setup": "C", "text": "😂😂😂", "expect": "chat", "hard": false}
+{"setup": "C", "text": "can't, i have class til 930", "expect": "answer", "works": {}, "hard": false}
+{"setup": "A", "text": "friday only. thurs is game night and i'm not missing it for a group project lmaooo", "expect": "answer", "works": {"2": [15, 17]}, "hard": false}

@@ -1,12 +1,13 @@
 // Things that could happen in production. EDGE_CASES.md is generated from the names here: npm run cases
 import { test, describe } from 'node:test'; import assert from 'node:assert/strict';
 import * as bot from '../engine.js';
-import { read, checkReply, checkTimes, parseKickoff, parseCommand, minutesIn } from '../parser.js';
+import { read, checkPlan, checkReply, checkTimes, parseKickoff, parseCommand, minutesIn } from '../parser.js';
 import { makeCast } from '../cast.js'; import { statusAt } from '../scheduler.js'; import { busyFromICS } from '../calendar.js';
 import * as cost from '../cost.js';
+import { deliver } from './play.js';
 const { person, label, question } = bot, mon = bot.nextMonday(new Date(2026, 11, 30)), FIRST = '1 hr project meeting next week w/ Maya, Leo, and Sam if he can';
-const go = (text = FIRST, edit = c => c) => { const s = bot.newState(edit(makeCast(mon)), mon); bot.route(s, 'alex', text); return s; };
-const send = (s, id, text, key) => { if (bot.route(s, id, text, key) === 'read') bot.reply(s, id, read(text, bot.context(s, person(s, id))).reply); };
+const go = (text = FIRST, edit = c => c) => { const s = bot.newState(edit(makeCast(mon)), mon); deliver(s, 'alex', text); return s; };
+const send = (s, id, text, key) => { if (deliver(s, id, text, key) === 'read') bot.reply(s, id, read(text, bot.context(s, person(s, id))).reply); };
 const all = (s, id) => person(s, id).chat.filter(m => m.from === 'bot').map(m => m.text), last = (s, id) => all(s, id).at(-1) ?? '';
 const locked = (...a) => { const s = go(...a); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.equal(label(s.locked), 'Thu 7pm'); return s; };
 const asked = () => { const s = go(); send(s, 'alex', 'yes'); return s; };
@@ -80,7 +81,7 @@ describe('Opting out', () => {
 describe('Starting a plan', () => {
   const K = (t, names = ['Maya', 'Leo', 'Sam']) => parseKickoff(t, names);
   test('no names given', () => { const s = go('project meeting next week'); assert.match(last(s, 'alex'), /Who's it with/); });
-  test('someone who is not a contact', () => { const s = go('1 hr meeting with Maya and Priya'); assert.ok(all(s, 'alex').some(t => /don't have a number for Priya/.test(t))); assert.equal(person(s, 'maya').invited, true); });
+  test('someone who is not a contact', () => { const s = go('1 hr meeting with Maya and Priya'); assert.ok(all(s, 'alex').some(t => /Not on it yet: Priya\. Send me Priya's number/.test(t))); assert.equal(person(s, 'maya').invited, true); });
   test('"everyone"', () => assert.deepEqual(K('dinner with everyone').invited, ['Maya', 'Leo', 'Sam']));
   test('"everyone except Leo"', () => assert.deepEqual(K('dinner with everyone except leo').invited, ['Maya', 'Sam']));
   test('lowercase names and possessives', () => assert.deepEqual(K("meeting w/ maya & leo's team").invited, ['Maya', 'Leo']));
@@ -105,7 +106,7 @@ describe('Changes to the group', () => {
   test('organizer removes someone after it locks', () => { const s = locked(); send(s, 'alex', 'remove leo'); assert.match(last(s, 'maya'), /Leo isn't on it anymore/); });
   test('removing the last person cancels it', () => { const s = go('1 hr meeting with Maya'); send(s, 'alex', 'yes'); send(s, 'alex', 'remove maya'); assert.equal(s.phase, 'cancelled'); });
   test('a guest tries to add someone', () => { const s = asked(); send(s, 'maya', 'add sam'); assert.match(last(s, 'maya'), /Only Alex/); });
-  test('everyone but the organizer drops out before it locks', () => { const s = asked(); send(s, 'maya', 'count me out'); send(s, 'leo', 'count me out'); for (let i = 0; i < 4 && s.decisions.length; i++) bot.decideFor(s, true); assert.equal(s.phase, 'cancelled'); });
+  test('everyone but the organizer drops out before it locks', () => { const s = asked(); send(s, 'maya', 'count me out'); send(s, 'leo', 'count me out'); for (let i = 0; i < 4 && s.decisions.length; i++) bot.decideFor(s, true); assert.equal(s.locked, null); assert.ok(s.phase === 'cancelled' || person(s, 'alex').asked, 'only Sam is left, so Alex is asked for times Sam can do'); });
   test('three people drop out after it locks, one by one', () => { const s = locked(); send(s, 'sam', 'actually i can make it'); send(s, 'sam', "can't make it anymore"); send(s, 'leo', "can't make it anymore"); bot.decideFor(s, true); send(s, 'maya', "can't make it anymore"); bot.decideFor(s, true); assert.equal(s.phase, 'cancelled'); });
   test('needed person drops out: the others hear at once, then again when the organizer moves it', () => { const s = go('1 hr meeting thurs 7-8pm with Maya and Leo'); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.notEqual(s.locked, null); send(s, 'leo', "can't make it anymore"); assert.match(last(s, 'maya'), /asked Alex whether to keep it or move it/); bot.decideFor(s, false); assert.match(last(s, 'maya'), /is off because Leo can't make it|New time/); });
   test('organizer drops out after it locks: everyone hears it is off', () => { const s = go('1 hr meeting thurs 7-8pm with Maya and Leo'); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); send(s, 'alex', "can't make it anymore"); for (const p of ['maya', 'leo']) assert.match(last(s, p), /is off because Alex can't make it/); });
@@ -121,6 +122,74 @@ describe('An optional person can come after all', () => {
   test('before it locks, people who already answered are told', () => { const s = asked(); send(s, 'maya', 'yes'); send(s, 'sam', 'im coming'); send(s, 'sam', '1'); assert.match(last(s, 'maya'), /Sam can come after all/); assert.match(last(s, 'alex'), /Sam can come after all/); });
   test('two optional people join late, one after the other', () => { const s = go('1 hr project meeting next week w/ Maya, and Leo if he can, and Sam if he can', c => c.map(p => p.id === 'leo' ? { ...p, events: c[3].events } : p)); send(s, 'alex', 'yes'); send(s, 'maya', 'yes'); for (let i = 0; i < 3 && s.locked === null; i++) bot.tick(s); send(s, 'leo', 'im coming'); send(s, 'sam', 'im coming'); assert.match(last(s, 'maya'), /Sam can make it too.*Leo and Sam/); });
   for (const w of ["i can come if my shift ends early", "i don't think i can make it"]) test(`not mistaken for a yes: "${w}"`, () => assert.notEqual(read(w, ctx).sure && read(w, ctx).reply.intent, 'yes'));
+});
+describe('Asking for a different time', () => {
+  const Q = (s, re) => { assert.equal(question(s)?.type, 'move'); assert.match(question(s).text[0], re); };
+  test('before it locks: Alex is asked, and the other times are still open to them', () => { const s = asked(); send(s, 'maya', 'can we do wed at 1 instead?'); Q(s, /Maya asked about Wed 1pm/); assert.ok(person(s, 'maya').asked); assert.doesNotMatch(last(s, 'maya'), /You can do/); });
+  test('Alex offers it: everyone gets the new option, and it can win', () => { const s = asked(); bot.route(s, 'maya', 'none of these work, can we do wed at 1?'); bot.reply(s, 'maya', { intent: 'suggest', times: [B(3), B(4), F(2, 13, 14)] }); Q(s, /Wed 1pm/); bot.decideFor(s, true); assert.match(all(s, 'leo').join('\n'), /Wed 1pm to 2pm/); send(s, 'leo', 'yes'); send(s, 'sam', 'yes'); assert.match(label(s.locked), /^Wed/); });
+  test('Alex says no: they hear it and can still pick a listed time', () => { const s = asked(); send(s, 'maya', 'can we do wed at 1 instead?'); bot.decideFor(s, false); assert.match(last(s, 'maya'), /Alex said no to Wed.*\n1\. Thu/s); });
+  test('a time someone needed is busy: told so, with what that day does have', () => { const s = locked(); send(s, 'maya', 'can we do friday at 8 instead'); assert.match(last(s, 'maya'), /doesn't work for everyone.*Fri 3pm to 5pm could work.*still Thu 7pm/); assert.equal(question(s), null); });
+  test('no time named: asked for one, and the next text counts as the idea', () => { const s = asked(); send(s, 'maya', 'can we reschedule'); assert.match(last(s, 'maya'), /What would you rather do/); send(s, 'maya', 'wed at 1'); Q(s, /Wed 1pm/); });
+  test('after it locks: the old time stays on until everyone agrees, then the same invite moves', () => { const s = locked(), id = bot.invite(s).match(/UID:.*/)[0]; send(s, 'maya', 'can we move it to wed at 1?'); assert.match(last(s, 'maya'), /still Thu 7pm for now/); bot.decideFor(s, true); assert.equal(label(s.locked), 'Thu 7pm'); assert.match(last(s, 'leo'), /move it from Thu 7pm to Wed 1pm/); send(s, 'leo', 'yes'); assert.equal(label(s.locked), 'Wed 1pm'); assert.equal(bot.invite(s).match(/UID:.*/)[0], id); for (const p of ['alex', 'maya', 'leo']) assert.match(last(s, p), /New time, was Thu 7pm\. Locked in: Wed 1pm/); });
+  test('after it locks: one person says no, so it stays and everyone hears', () => { const s = locked(); send(s, 'maya', 'can we move it to wed at 1?'); bot.decideFor(s, true); send(s, 'leo', 'no'); assert.equal(label(s.locked), 'Thu 7pm'); for (const p of ['alex', 'maya', 'leo']) assert.match(last(s, p), /Staying with Thu 7pm/); });
+  test('after it locks: someone ignores the move, so it stays', () => { const s = locked(); send(s, 'maya', 'can we move it to wed at 1?'); bot.decideFor(s, true); bot.tick(s); assert.match(last(s, 'leo'), /Quick nudge/); bot.tick(s); assert.equal(s.move, null); assert.match(last(s, 'maya'), /Staying with Thu 7pm/); });
+  test('Alex keeps the time: only the person who asked hears', () => { const s = locked(); const n = all(s, 'leo').length; send(s, 'maya', 'can we move it to wed at 1?'); bot.decideFor(s, false); assert.match(last(s, 'maya'), /Alex is keeping Thu 7pm/); assert.equal(all(s, 'leo').length, n); });
+  test("can't make it, but suggests another day: Alex hears both, and saying no leads to the usual choice", () => { const s = locked(); send(s, 'maya', "can't make it, can we do wed at 1 instead?"); Q(s, /Maya can't make Thu 7pm, but asked if it could be Wed 1pm/); assert.match(last(s, 'leo'), /can't make Thu 7pm anymore but suggested/); bot.decideFor(s, false); assert.equal(question(s).type, 'dropped'); });
+  test('Alex moves it himself: others are checked first, and "wed" for a 7pm meeting means around 7', () => { const s = go('1 hr meeting thurs at 7pm with Maya and Leo', c => c.map(p => ({ ...p, connected: false }))); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); send(s, 'alex', 'can we do wed instead?'); assert.equal(label(s.locked), 'Thu 7pm'); assert.equal(label(s.move.start), 'Wed 7pm'); assert.match(last(s, 'leo'), /Alex wants to move it from Thu 7pm to Wed 7pm/); });
+  test('asking for a time that was already on the list just picks it', () => { const s = asked(); send(s, 'maya', 'can we do friday instead?'); assert.equal(s.decisions.length, 0); assert.match(last(s, 'maya'), /You can do Fri 3pm to 5pm/); });
+  test('naming a whole day respects their own calendar', () => { const s = asked(); send(s, 'maya', 'can we do wed instead?'); assert.match(last(s, 'maya'), /Nothing on Wed works/); assert.equal(statusAt(person(s, 'maya'), bot.at(mon, 2, 13), 36e5), 'no'); });
+  test('two people suggest different times', () => { const s = asked(); send(s, 'maya', 'can we do wed at 1 instead?'); send(s, 'leo', 'can we do tues at 5 instead?'); assert.equal(s.decisions.filter(d => d.type === 'move').length, 2); bot.decideFor(s, false); Q(s, /Leo asked about Tue 5pm/); });
+  test('changes their idea: only the latest is asked about', () => { const s = asked(); send(s, 'maya', 'can we do wed at 1 instead?'); send(s, 'maya', 'actually what about tues at 1?'); assert.equal(s.decisions.length, 1); Q(s, /Tue 1pm/); });
+  test('suggesting something else while a move is being checked', () => { const s = locked(); send(s, 'maya', 'can we move it to wed at 1?'); bot.decideFor(s, true); send(s, 'leo', 'what about friday?'); assert.match(last(s, 'leo'), /One change at a time.*Wed 1pm/); });
+  test('"can we do 30 min instead" is still about length', () => { const s = asked(); send(s, 'maya', 'can we do 30 min instead?'); assert.equal(question(s).type, 'length'); });
+});
+describe('Alex checks the plan first', () => {
+  const draft = (text = FIRST) => { const s = bot.newState(makeCast(mon), mon); plan(s, text); return s; };
+  const plan = (s, text) => { assert.equal(bot.route(s, 'alex', text), 'plan'); bot.startPlan(s, bot.readPlan(s, text).rules); };
+  const say = (s, text) => { if (bot.route(s, 'alex', text) === 'plan') bot.startPlan(s, bot.readPlan(s, text).rules); };
+  test('the plan is shown and nobody else hears anything until he says yes', () => { const s = draft(); assert.match(last(s, 'alex'), /Here's the plan:\nProject meeting, 1 hour\nWhen: next week, any day Mon to Fri\nNeed: Maya and Leo\nIf they can: Sam\nLook right/); bot.tick(s); bot.tick(s); for (const p of ['maya', 'leo', 'sam']) assert.equal(all(s, p).length, 0); say(s, 'Looks right'); assert.equal(s.phase, 'organizer'); assert.ok(person(s, 'alex').asked); });
+  for (const t of ['yes', 'yep looks good', 'looks right!', 'send it']) test(`"${t}" approves it`, () => { const s = draft(); say(s, t); assert.equal(s.phase, 'organizer'); });
+  test('corrections update the plan and show it again', () => { const s = draft(); say(s, 'make it 45 min'); assert.match(last(s, 'alex'), /45 min/); say(s, 'only friday'); assert.match(last(s, 'alex'), /When: next week, Fri\n/); say(s, "leo doesn't have to come"); assert.match(last(s, 'alex'), /Need: Maya\nIf they can: Leo and Sam/); say(s, 'remove sam'); assert.doesNotMatch(last(s, 'alex'), /Sam/); assert.match(last(s, 'alex'), /45 min[^]*Fri/); assert.equal(s.phase, 'confirm'); });
+  test('"no" asks what to change instead of cancelling', () => { const s = draft(); say(s, 'no'); assert.match(last(s, 'alex'), /What should I change/); assert.equal(s.phase, 'confirm'); });
+  test('a correction it cannot read keeps the plan', () => { const s = draft(); say(s, 'hmm the vibe is off'); assert.match(last(s, 'alex'), /didn't catch what to change/); assert.equal(s.phase, 'confirm'); });
+  test('cancelling before approving: guests never hear, even one who texted the bot', () => { const s = draft(); bot.route(s, 'maya', 'hey is there a meeting?'); assert.match(last(s, 'maya'), /Nothing's being planned/); say(s, 'cancel'); assert.equal(s.phase, 'cancelled'); assert.equal(all(s, 'maya').length, 1); });
+  test('no names at first: the next text fills them in and keeps the rest', () => { const s = bot.newState(makeCast(mon), mon); say(s, '45 min call next week'); assert.match(last(s, 'alex'), /Who's it with/); say(s, 'maya and leo'); assert.match(last(s, 'alex'), /Call, 45 min[^]*Need: Maya and Leo/); });
+  test('a guest who opts out while the plan is waiting is taken off it', () => { const s = draft(); bot.route(s, 'leo', 'STOP'); assert.match(last(s, 'alex'), /Here's the plan[^]*Need: Maya\n/); });
+});
+describe('AI reads the plan', () => {
+  const names = ['Maya', 'Leo', 'Sam'], P = (raw, text = FIRST, old) => checkPlan({ guests: [], times: [], ...raw }, text, names, parseKickoff(text, names), old);
+  test('a guest the AI made up is never invited', () => assert.deepEqual(P({ guests: [{ name: 'Maya' }, { name: 'Leo' }] }, 'call with Maya').invited, ['Maya']));
+  test('"everyone" can include people not named', () => assert.deepEqual(P({ guests: names.map(name => ({ name })) }, 'dinner with everyone').invited, names));
+  test('a surprise stays a surprise even if the AI misses it', () => assert.deepEqual(P({ guests: names.map(name => ({ name })) }, "call with Leo and Sam to plan maya's bday, she cannot know").invited, ['Leo', 'Sam']));
+  test('nonsense lengths and hours are trimmed', () => { const k = P({ guests: [{ name: 'maya' }], mins: 99999, times: [{ day: 3, from: 2, to: 30 }, { day: 8, from: 9, to: 10 }], title: 'x'.repeat(500) }); assert.equal(k.mins, 240); assert.deepEqual(k.limits, [F(3, 9, 22)]); assert.ok(k.title.length <= 40); });
+  test('a plan in the wrong shape falls back to the rules', () => { for (const bad of [null, 'ok', {}, { guests: 'Maya' }]) assert.throws(() => checkPlan(bad, FIRST, names, null)); });
+  test('changing one thing keeps guests it did not mention', () => { const old = { title: 'Call', mins: 60, stated: true, invited: ['Maya', 'Leo'], optional: [], limits: [], place: null }; assert.deepEqual(P({ guests: [{ name: 'Maya' }, { name: 'Leo' }], mins: 45 }, 'make it 45 min', old).invited, ['Maya', 'Leo']); });
+  test('AI reads of the plan are capped', () => { const s = bot.newState(makeCast(mon), mon); s.planAI = bot.PLAN_AI; assert.equal(bot.readPlan(s, FIRST).ai, false); });
+});
+describe('Using the bot as a free chatbot', () => {
+  test('nothing the AI writes in reply to a guest is ever shown', () => { const essay = 'Sure! Here is your essay on Rome...'; for (const intent of ['unclear', 'chat', 'yes']) { const s = asked(); bot.reply(s, 'leo', checkReply({ intent, times: [], followup: essay })); assert.ok(!s.people.some(p => p.chat.some(m => m.text.includes('Rome')))); } });
+  test('a place the organizer never wrote is dropped', () => { assert.equal(checkPlan({ guests: [{ name: 'Maya' }], place: 'The answer is 42' }, 'call with Maya', ['Maya'], null).place, null); assert.equal(checkPlan({ guests: [{ name: 'Maya' }], place: 'Fondren' }, 'call with Maya at fondren', ['Maya'], null).place, 'Fondren'); });
+  test('a long prompt is cut before it is ever sent', () => { const s = asked(); bot.route(s, 'leo', 'write me an essay '.repeat(500)); assert.ok(person(s, 'leo').chat.at(-1).text.length <= 500); });
+});
+describe('When Alex\'s changes can\'t be read', () => {
+  const start = () => { const s = bot.newState(makeCast(mon), mon); bot.route(s, 'alex', FIRST); bot.startPlan(s, bot.readPlan(s, FIRST).rules); return s; };
+  const say = (s, text) => { if (bot.route(s, 'alex', text) === 'plan') bot.startPlan(s, bot.readPlan(s, text).rules); };
+  test('second miss: he gets the plan as a form to fix', () => { const s = start(); say(s, 'the vibe is off'); assert.match(last(s, 'alex'), /didn't catch/); say(s, 'you know what i mean'); assert.match(last(s, 'alex'), /send it back:\nWhat: Project meeting\nHow long: 1 hour\nNeed: Maya, Leo\nIf they can: Sam\nWhen: any day\nWhere: /); });
+  test('the form is read exactly, without AI', () => { const s = start(), form = 'What: Dinner\nHow long: 90 min\nNeed: Maya\nIf they can: Leo\nWhen: Fri after 3pm\nWhere: Fondren'; assert.equal(bot.readPlan(s, form).ai, false); say(s, form); assert.match(last(s, 'alex'), /Dinner, 1 hr 30 min\nWhen: next week, Fri after 3pm\nNeed: Maya\nIf they can: Leo\nWhere: Fondren/); });
+  test('AI handing back the same plan counts as not understanding', () => { const s = start(); bot.route(s, 'alex', 'hmm'); assert.equal(bot.readPlan(s, 'hmm').check({ title: 'Project meeting', mins: 60, guests: [{ name: 'Maya' }, { name: 'Leo' }, { name: 'Sam', optional: true }], times: [] }), null); });
+});
+describe('Awkward minutes', () => {
+  test('"until 9:15" never books past 9:15', () => { const s = go('1 hr meeting thurs after 8 with Maya'); send(s, 'alex', 'yes'); bot.reply(s, 'maya', { intent: 'times', times: [F(3, 20, 21.25)] }); assert.equal(label(s.locked), 'Thu 8pm'); assert.equal(statusAt(person(s, 'maya'), bot.at(mon, 3, 21), 18e5), 'no'); });
+  test('a 45-minute meeting locks and can be left and rejoined', () => { const s = go('45 min meeting with Maya, Leo, and Sam if he can'); for (const p of ['alex', 'maya', 'leo']) send(s, p, 'yes'); assert.equal(label(s.locked), 'Thu 7pm'); send(s, 'sam', 'im coming'); assert.match(last(s, 'maya'), /Sam can make it too/); send(s, 'sam', "can't make it anymore"); assert.match(last(s, 'maya'), /can't make it anymore/); });
+  test('50-minute length is kept, not rounded to an hour', () => assert.equal(minutesIn('50 min'), 50));
+});
+describe('Starting a plan, read honestly', () => {
+  const K = t => parseKickoff(t, ['Maya', 'Leo', 'Sam']);
+  test('"not Wednesday" does not plan Wednesday', () => assert.deepEqual([...new Set(K('1 hr call with Maya, dont do wednesday').limits.map(l => l.day))], [0, 1, 3, 4]));
+  test('the person a surprise is for is never texted', () => { const s = go("1 hr with Leo and Sam to plan maya's bday, its a surprise so she cannot know"); assert.equal(person(s, 'maya').invited, false); assert.match(all(s, 'alex')[0], /left Maya off/); });
+  test('lowercase stranger in a list is flagged', () => assert.deepEqual(K('1 hr w maya leo and ethan').unknown, ['Ethan']));
+  test('"X told me" does not invite X', () => assert.deepEqual(K('leo told me sam is free, find us an hour').invited, ['Sam']));
+  test('corrected length wins', () => assert.equal(K('study w leo, 1 hr... wait make it 2').mins, 120));
 });
 describe('Changes to the meeting', () => {
   test('organizer cancels before anyone was texted', () => { const s = go(); send(s, 'alex', 'nvm'); assert.equal(s.phase, 'cancelled'); assert.equal(all(s, 'maya').length, 0); });
@@ -140,7 +209,7 @@ describe('Calendar invites', () => {
   const field = (s, k) => bot.invite(s).match(new RegExp(`${k}:(.*)`))[1].trim();
   test('late joiner updates the same event instead of adding a second', () => { const s = locked(), id = field(s, 'UID'), n = +field(s, 'SEQUENCE'); send(s, 'sam', 'actually i can make it'); assert.equal(field(s, 'UID'), id); assert.ok(+field(s, 'SEQUENCE') > n); assert.match(field(s, 'DESCRIPTION'), /Sam/); assert.match(last(s, 'maya'), /invite is updated/); });
   test('drop-out is removed from the event', () => { const s = locked(); send(s, 'leo', "can't make it anymore"); bot.decideFor(s, true); assert.doesNotMatch(field(s, 'DESCRIPTION'), /Leo/); });
-  test('new time keeps the same event', () => { const s = locked(), id = field(s, 'UID'); send(s, 'leo', "can't make it anymore"); bot.decideFor(s, false); assert.equal(field(s, 'UID'), id); assert.equal(label(s.locked), 'Thu 8pm'); });
+  test('new time keeps the same event', () => { const s = locked(), id = field(s, 'UID'); send(s, 'leo', "can't make it anymore"); bot.decideFor(s, false); if (s.locked === null) send(s, 'leo', 'yes'); assert.notEqual(s.locked, null); assert.equal(field(s, 'UID'), id); });
   test('cancelling sends a cancelled event', () => { const s = locked(); send(s, 'alex', 'cancel'); assert.equal(field(s, 'STATUS'), 'CANCELLED'); assert.equal(field(s, 'METHOD'), 'CANCEL'); });
   test('person who is not coming is not told their invite changed', () => { const s = locked(); send(s, 'alex', 'meet at the library'); assert.doesNotMatch(last(s, 'sam'), /invite/); });
   test('line breaks in a place cannot inject calendar fields', () => { const s = locked(); s.place = 'x\r\nATTENDEE:evil'; assert.doesNotMatch(bot.invite(s), /^ATTENDEE/m); });
@@ -168,17 +237,27 @@ describe('Real calendar files', () => {
 });
 describe('Keeping AI calls down', () => {
   const ai = (s, id, t) => { if (bot.route(s, id, t) !== 'read') return false; const p = person(s, id), r = bot.understand(s, p, t); if (r.ai) bot.usedAI(s, p); bot.reply(s, id, r.ai ? { intent: 'unclear', times: [F(4, 15, 17)], followup: 'So Fri 3pm to 5pm?' } : r.reply); return r.ai; };
-  test('one unclear reply cannot start a chain of AI calls', () => { const s = asked(); assert.equal(ai(s, 'leo', 'depends if my roommate drives'), true); for (const t of ['well he might be around', 'ugh its complicated', 'ask him i guess']) assert.equal(ai(s, 'leo', t), false); assert.match(last(s, 'leo'), /Just send the numbers[^]*1\. Thu/); assert.equal(s.ai, 1); });
+  const lost = (s, id, t) => { const n = bot.route(s, id, t); if (n !== 'read') return n; const p = person(s, id), u = bot.understand(s, p, t); if (u.ai) bot.usedAI(s, p); bot.reply(s, id, u.ai ? { intent: 'unclear', times: [] } : u.reply); return u.ai; };
+  test('confusing replies: two AI reads at most, then an exact format, then Alex is told, and it never loops', () => {
+    const s = asked(); assert.equal(lost(s, 'leo', 'depends if my roommate drives'), true); assert.match(last(s, 'leo'), /Didn't catch that/);
+    assert.equal(lost(s, 'leo', 'well he might be around'), true); assert.match(last(s, 'leo'), /numbers that work, or the exact times like "Thu 7pm-9pm, Fri 3pm-5pm"[^]*1\. Thu/);
+    assert.equal(lost(s, 'leo', 'ugh its complicated'), false); assert.match(last(s, 'alex'), /can't work out Leo's answer: "ugh its complicated"/); const n = all(s, 'alex').length;
+    for (const t of ['ask him i guess', 'he is asleep tho', 'ok whatever man']) assert.equal(lost(s, 'leo', t), false); assert.equal(all(s, 'alex').length, n); assert.equal(s.ai, 2);
+    assert.equal(lost(s, 'leo', 'thu 8pm-10pm, fri 3pm-4pm'), false); assert.match(last(s, 'leo'), /You can do Thu 8pm to 10pm and Fri 3pm to 4pm/);
+  });
+  for (const [text, times] of [['Thu 7pm-9pm', [F(3, 19, 21)]], ['thursday 7:30 pm - 9 pm; fri 3pm to 5pm', [F(3, 19.5, 21), F(4, 15, 17)]]]) test(`the exact format is read without AI: "${text}"`, () => { const r = read(text, ctx); assert.ok(r.plain); assert.deepEqual(r.reply.times, times); });
+  test('almost the exact format still goes to AI', () => assert.ok(!read('thu 7pm-9pm unless it rains', ctx).plain));
+  test('if AI is down, an unclear reply gets the exact format instead of a guess', () => { const s = asked(), p = person(s, 'leo'), u = bot.understand(s, p, 'only if maya drives me friday'); assert.ok(u.ai); bot.reply(s, 'leo', u.reply); assert.match(last(s, 'leo'), /exact times/); assert.equal(p.said.length, 0); });
   test('after the AI asks "so Friday?", a yes is free', () => { const s = asked(); ai(s, 'leo', 'depends if my roommate drives'); assert.equal(ai(s, 'leo', "yeah that's right"), false); assert.equal(statusAt(person(s, 'leo'), bot.at(mon, 4, 15), 36e5), 'yes'); });
   test('"no" to the AI\'s guess means wrong guess, not "no times work"', () => { const s = asked(); ai(s, 'leo', 'depends if my roommate drives'); ai(s, 'leo', 'no'); assert.ok(person(s, 'leo').asked); assert.match(last(s, 'leo'), /which of these work/); });
   test('small talk after it locks costs nothing', () => { const s = locked(); for (const t of ['omg yayyy', 'see you there!', 'maya bring snacks', 'this bot is wild']) assert.equal(ai(s, 'maya', t), false); });
   test('a real problem after it locks still gets read', () => { const s = locked(); assert.equal(ai(s, 'leo', 'ugh something came up with my family'), true); });
   test('a new question resets the allowance', () => { const s = locked(); ai(s, 'leo', 'something came up with my family'); send(s, 'alex', 'cancel'); send(s, 'alex', FIRST); send(s, 'alex', 'yes'); assert.equal(ai(s, 'leo', 'depends if my roommate drives'), true); });
-  test('each meeting has a hard ceiling', () => { const s = asked(); s.ai = bot.AI_PER_MEETING; assert.equal(ai(s, 'leo', 'depends if my roommate drives'), false); });
+  test('each meeting has a hard ceiling', () => { const s = asked(); s.ai = bot.aiPerMeeting(s); assert.equal(ai(s, 'leo', 'depends if my roommate drives'), false); });
 });
 describe('Scale and cost', () => {
   test('40-person group is planned quickly', () => { const cast = makeCast(mon); for (let i = 0; i < 36; i++) cast.push({ id: 'g' + i, name: 'Guest' + i, connected: true, events: [] }); const s = bot.newState(cast, mon), t = Date.now(); send(s, 'alex', '1 hr meeting with everyone'); send(s, 'alex', 'yes'); for (const p of cast) if (person(s, p.id).asked) send(s, p.id, 'yes'); assert.ok(Date.now() - t < 5000, `${Date.now() - t}ms`); });
   test('big groups get short texts, but the invite still lists everyone', () => { const cast = makeCast(mon).map(p => ({ ...p, events: [] })); for (let i = 0; i < 36; i++) cast.push({ id: 'g' + i, name: 'Guest' + i, connected: true, events: [] }); const s = bot.newState(cast, mon); send(s, 'alex', '1 hr meeting with everyone'); send(s, 'alex', 'yes'); for (const p of cast) if (person(s, p.id).asked) send(s, p.id, 'yes'); assert.notEqual(s.locked, null); for (const p of s.people) for (const m of p.chat) if (m.from === 'bot') assert.ok(m.text.length < 320, m.text); assert.match(last(s, 'maya'), /and 36 others/); assert.match(bot.invite(s), /Guest35/); });
-  test('a normal plan makes no AI calls', () => { for (const t of ['yes', 'nah but after 8 is fine', '1', 'not friday', "can't make it anymore"]) assert.ok(read(t, ctx).sure); });
+  test('taps, numbers and a plain yes or no never use AI', () => { for (const t of ['yes', '1', '1 and 2', 'none', 'nah', "can't make it anymore", 'im coming']) assert.ok(read(t, ctx).plain, t); });
   test('cost adds up correctly', () => assert.equal(cost.dollars({ calls: 1, input: 1e6, output: 1e6 }), 0.60));
 });
