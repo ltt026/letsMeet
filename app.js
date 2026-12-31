@@ -3,6 +3,7 @@ import { makeCast } from './cast.js';
 import { busyFromICS, mergeBusy } from './calendar.js';
 import { SCENARIOS, FIRST } from './scenarios.js';
 import { buildPrompt, checkReply } from './parser.js';
+import { redact } from './contacts.js';
 import * as cost from './cost.js';
 import * as bot from './engine.js';
 import { statusAt } from './scheduler.js';
@@ -16,11 +17,13 @@ const monday = () => bot.nextMonday(Date.now());
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 
 let cast = makeCast(monday()), s, who = 'alex', sample = null, downloads = null, lastReader = '', spent = { ...cost.NONE, ...store('ai-spent') };
-let drafts = {}, off = {}, drawn = {}, notes = {}; // per person: unsent text, times switched off; what's on screen; import results
+let scripted = false, drafts = {}, off = {}, drawn = {}, notes = {}; // per person: unsent text, times switched off; what's on screen; import results
 const reading = new Set();
 
 function fresh(people = cast) {
-  s = bot.newState(people, monday()); who = 'alex'; drafts = { alex: FIRST }; off = {}; drawn = {}; reading.clear(); lastReader = '';
+  const used = s?.usage;
+  s = bot.newState(people, monday()); if (used) s.usage = used; // starting over doesn't refill the AI allowance
+  scripted = people !== cast; who = 'alex'; drafts = { alex: FIRST }; off = {}; drawn = {}; reading.clear(); lastReader = '';
 }
 const show = id => { drafts[who] = $('msg').value; who = id; $('msg').value = drafts[id] ?? ''; draw(); };
 const isIn = p => s.locked !== null && p.invited && !p.out && ['yes', 'maybe'].includes(statusAt(p, s.locked, s.length));
@@ -31,7 +34,7 @@ async function understand(text, p, run) {
   if (!ai) return [reply, reply.exact ? 'Last reply: unclear again, so the bot asked for an exact format instead of paying for more AI.' : 'Last reply: simple enough to read without AI.'];
   if (!sample) return [reply, "Last reply: needed AI, but Claude isn't available here, so this is the rules' best guess."];
   let raw;
-  try { raw = await askClaude(buildPrompt(text, { ...bot.context(run, p), history: p.chat.slice(0, -1) })); } catch { return [reply, "Last reply: Claude couldn't be reached, so this is the rules' best guess."]; }
+  try { raw = await askClaude(buildPrompt(redact(text), { ...bot.context(run, p), history: p.chat.slice(0, -1).map(m => ({ ...m, text: redact(m.text) })) })); } catch { return [reply, "Last reply: Claude couldn't be reached, so this is the rules' best guess."]; }
   bot.usedAI(run, p);
   try { return [checkReply(raw), 'Last reply: Claude read it.']; }
   catch { return [reply, "Last reply: Claude's answer wasn't usable, so this is the rules' best guess."]; }
@@ -44,7 +47,7 @@ async function readPlan(text, run) {
   if (!sample) return [rules, `Plan: Claude isn't available here, ${guess}`];
   let raw;
   try { raw = await askClaude(prompt); } catch { return [rules, `Plan: Claude couldn't be reached, ${guess}`]; }
-  run.planAI++;
+  bot.usedPlanAI(run);
   try { return [check(raw), 'Plan: Claude read it.']; } catch { return [rules, `Plan: Claude's answer wasn't usable, ${guess}`]; }
 }
 async function askClaude(prompt) {
@@ -59,7 +62,7 @@ async function askClaude(prompt) {
 async function send(text, ready) {
   text = text.trim(); const id = who, run = s, p = person(s, id);
   if (!text || reading.has(id)) return;
-  $('msg').value = drafts[id] = ''; delete off[id];
+  $('msg').value = drafts[id] = ''; delete off[id]; bot.clock(s, Date.now());
   if (ready) { bot.addMine(s, id, text); lastReader = 'Last reply: tapped, nothing to read.'; bot.reply(s, id, ready); return draw(); }
   const next = bot.route(s, id, text);
   if (next === 'done') { lastReader = 'Last text: a command, no AI.'; return draw(); }
@@ -101,15 +104,17 @@ function status(p) {
 }
 function chips(p) {
   if (p.stopped) return ['START'];
+  if (s.phase === 'start' && p.organizer && s.needs[0]) return [`${s.needs[0]} 713-555-01${20 + s.people.length}`];
   if (s.phase === 'start' || s.phase === 'cancelled' || s.phase === 'done' || reading.has(p.id)) return [];
-  if (s.phase === 'confirm') return p.organizer ? bot.PLAN_BUTTONS : [];
+  const number = p.organizer && s.needs[0] ? [`${s.needs[0]} 713-555-01${20 + s.people.length}`] : []; // a made-up number to tap
+  if (s.phase === 'confirm') return p.organizer ? [...bot.PLAN_BUTTONS, ...number] : [];
   const q = p.organizer && bot.question(s);
   if (q) return q.text.slice(1);
   if (!p.invited) return ['can i come'];
   if (p.out) return ['actually i can make it'];
   if (p.guess || s.move?.ids.includes(p.id)) return ['yes', 'no'];
   if (s.locked !== null) return isIn(p) ? ["can't make it anymore", 'can we do another time?'] : p.asked ? ['yes', 'no'] : ['actually i can make it'];
-  const c = [];
+  const c = [...number];
   if (p.organizer && bot.canLock(s)) c.push('lock it in now');
   if (p.asked) { const h = bot.toHours(p.asked[0]).from; if (h < 20) c.push(`nah but after ${(Math.floor(h) + 1) % 12 || 12} is fine`); }
   if (p.asked && !p.organizer) c.push('can we do another time?', "i can't come at all", "i'm not supposed to be in this");
@@ -174,6 +179,8 @@ function drawChat(p) {
 function draw() {
   const p = person(s, who), focus = document.activeElement?.dataset?.k, inPhone = document.activeElement?.closest?.('.phone');
   p.unread = 0;
+  // People added by number stay in the contact list after starting over.
+  if (!scripted) for (const q of s.people) if (!cast.some(c => c.id === q.id)) cast.push({ id: q.id, name: q.name, phone: q.phone, connected: false, events: [], calendars: [] });
   $('people').replaceChildren(...s.people.map(q => {
     const b = btn(null, () => show(q.id), '', 'who-' + q.id);
     b.setAttribute('aria-pressed', q.id === who); b.append(el('i', q.name[0]), el('b', q.name), el('small', status(q)));
@@ -195,7 +202,7 @@ function draw() {
   $('know').replaceChildren(...(start == null ? [] : s.people.filter(q => q.invited)).map(q => { const li = el('li'); li.append(el('span', q.name + (q.required ? '' : ' (optional)')), el('span', q.out ? "can't come" : words[statusAt(q, start, s.length)])); return li; }));
   $('skip').disabled = reading.size > 0 || (!['confirm', 'organizer', 'asking', 'stuck'].includes(s.phase) && !s.decisions.length);
   $('cost').textContent = cost.money(cost.dollars(spent));
-  $('calls').textContent = `${spent.calls} AI ${spent.calls === 1 ? 'call' : 'calls'} counted in this browser. Estimate at ${cost.RATE.model} API prices.${spent.calls ? ` 1,000 calls like these: about ${cost.money(cost.dollars(spent) / spent.calls * 1000)}.` : ''}`;
+  $('calls').textContent = `${spent.calls} AI ${spent.calls === 1 ? 'call' : 'calls'} counted in this browser. This chat has used ${s.usage.total} of ${bot.AI_PER_CHAT_DAY} today. Estimate at ${cost.RATE.model} API prices.${spent.calls ? ` 1,000 calls like these: about ${cost.money(cost.dollars(spent) / spent.calls * 1000)}.` : ''}`;
   $('reader').textContent = lastReader || "AI reads Alex's plan and any reply that isn't a tap, a number, or a plain yes or no.";
   if ($('caldet').open) drawCalendars();
   if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || (inPhone ? $('msg') : null))?.focus({ preventScroll: true });
@@ -218,7 +225,7 @@ async function addFiles(c, files) {
   notes = { [c.id]: `${said.join(' ')} Tick the ones that should make ${c.name} busy.` }; recount(c);
 }
 function drawCalendars() {
-  $('cals').replaceChildren(...cast.map(c => {
+  $('cals').replaceChildren(...cast.filter(c => person(s, c.id)).map(c => {
     const d = el('div', null, 'cal'), used = person(s, c.id);
     d.append(el('b', c.name)); if (c.calendars.length > 1) d.append(el('p', 'Which of these count?'));
     c.calendars.forEach((k, i) => { const l = el('label'), box = el('input'); box.type = 'checkbox'; box.checked = k.on; box.dataset.k = `cal-${c.id}-${i}`; box.onchange = () => { k.on = box.checked; notes = {}; recount(c); }; l.append(box, ' ' + (k.name === 'Sample' ? 'Sample calendar' : k.name)); d.append(l); });
@@ -243,11 +250,11 @@ $('reset').onclick = () => { fresh(); $('msg').value = FIRST; draw(); };
 
 function start(saved) {
   fresh(); $('msg').value = FIRST;
-  if (saved?.v === 4) { ({ cast, s, who, drafts } = saved); $('msg').value = drafts[who] ?? ''; }
+  if (saved?.v === 5) { ({ cast, s, who, drafts } = saved); $('msg').value = drafts[who] ?? ''; }
   draw();
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ v: 4, s, cast, who, drafts: { ...drafts, [who]: $('msg').value } }));
+hot?.snapshot?.(() => ({ v: 5, s, cast, who, drafts: { ...drafts, [who]: $('msg').value } }));
 hot?.ready ? hot.ready(start) : start(hot?.data);
 window.claude?.use?.('sample').then(x => { sample = x; });
 window.claude?.use?.('downloads').then(x => { downloads = x; draw(); });

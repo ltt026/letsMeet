@@ -12,6 +12,7 @@ export const SCENARIOS = [
   { name: 'Someone needed drops out after it locks', see: 'alex', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'yes'], ['leo', "can't make it anymore"]] },
   { name: 'Someone asks for a different time', see: 'alex', steps: [['alex', 'yes'], ['maya', 'can we do wed at 1 instead?']] },
   { name: 'Someone asks to move it after it locks', see: 'alex', steps: [['alex', 'yes'], ['maya', 'yes'], ['leo', 'yes'], ['maya', 'can we move it to wed at 1?']] },
+  { name: 'Adding someone new', see: 'alex', steps: [['alex', 'yes'], ['alex', 'add Priya']] },
   { name: 'Someone uninvited texts in', see: 'alex', first: '1 hr project meeting next week w/ Maya and Leo', steps: [['alex', 'yes'], ['sam', 'can i come']] },
   { name: 'No time works for everyone', see: 'alex', steps: [['alex', 'yes'], ['maya', 'only friday'], ['leo', 'only thursday']] },
   { name: 'Someone changes their mind midway', see: 'maya', steps: [['alex', 'yes'], ['maya', 'yes'], ['maya', 'cant thurs'], ['leo', 'yes']] },

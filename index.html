@@ -21,7 +21,7 @@ main{max-width:1200px;margin:auto;padding:28px 20px;display:grid;grid-template-c
 #people button[aria-pressed=true]{background:var(--card)}#people i{grid-row:span 2;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-style:normal;font-weight:700}
 #people b{font-weight:700}#people small{grid-column:2;font-size:14px;color:var(--soft)}#people button[aria-pressed=true] small{color:inherit;opacity:.75}
 #people em{grid-column:3;grid-row:1/3;font-style:normal;font-weight:700;font-size:14px;background:var(--hot);color:var(--card);border-radius:20px;padding:2px 9px}
-@media(max-width:960px){.left{gap:10px}.sub{font-size:15px;max-width:none}#people{grid-template-columns:repeat(4,1fr);gap:4px}#people button{display:flex;flex-direction:column;gap:3px;padding:8px 2px;position:relative;text-align:center}#people small{font-size:13px;line-height:1.2}#people em{position:absolute;top:4px;right:10px;padding:0 7px}}
+@media(max-width:960px){.left{gap:10px}.sub{font-size:15px;max-width:none}#people{grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:4px}#people button{display:flex;flex-direction:column;gap:3px;padding:8px 2px;position:relative;text-align:center}#people small{font-size:13px;line-height:1.2}#people em{position:absolute;top:4px;right:10px;padding:0 7px}}
 </style>
 <section class="left"><h1>Find a time by text</h1><p class="sub">No grid. Alex checks the plan and picks times, then everyone else gets one text. Switch phones to answer as each person.</p><div id="people"></div></section>
 <style>

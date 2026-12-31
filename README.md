@@ -60,7 +60,7 @@ When it isn't sure, it doesn't guess:
 2. Then it asks for the numbers that work, or an exact format like `Thu 7pm-9pm`
 3. Then it tells the organizer, instead of going in circles
 
-Each question gets two AI reads at most, and small talk after a time is locked gets none.
+Each question gets two AI reads at most, and small talk after a time is locked gets none. On top of that, a chat gets at most 40 AI reads a day and one person 20, and cancelling or starting over doesn't reset them.
 
 **Is one AI read enough?** On 105 replies kept aside while building:
 
@@ -91,6 +91,7 @@ It needs Node 22. Run locally, the demo uses only the plain rules, because no AI
 | File | Job |
 |---|---|
 | `scheduler.js` | Picks the best time and decides who still needs asking. Pure logic, no AI. |
+| `contacts.js` | Reads names and phone numbers, and blanks numbers before anything goes to AI. |
 | `parser.js` | Turns a text into times. Holds the rules, the AI prompt and the checks on what comes back. |
 | `engine.js` | Runs the conversation, from the first text to the invite. |
 | `calendar.js` | Reads `.ics` files, including time zones and repeating events. |
@@ -102,6 +103,6 @@ It needs Node 22. Run locally, the demo uses only the plain rules, because no AI
 - [x] Full conversation, simulated in the browser
 - [x] Calendar import and updating invites
 
-Next up: real invites, accounts and live calendars. The full list is in [TODO.md](TODO.md).
+Next up: real invites, accounts and live calendars. The full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The people and calendars in the demo are made up.

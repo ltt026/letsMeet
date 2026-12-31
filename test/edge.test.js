@@ -81,7 +81,7 @@ describe('Opting out', () => {
 describe('Starting a plan', () => {
   const K = (t, names = ['Maya', 'Leo', 'Sam']) => parseKickoff(t, names);
   test('no names given', () => { const s = go('project meeting next week'); assert.match(last(s, 'alex'), /Who's it with/); });
-  test('someone who is not a contact', () => { const s = go('1 hr meeting with Maya and Priya'); assert.ok(all(s, 'alex').some(t => /don't have a number for Priya/.test(t))); assert.equal(person(s, 'maya').invited, true); });
+  test('someone who is not a contact', () => { const s = go('1 hr meeting with Maya and Priya'); assert.ok(all(s, 'alex').some(t => /Not on it yet: Priya\. Send me Priya's number/.test(t))); assert.equal(person(s, 'maya').invited, true); });
   test('"everyone"', () => assert.deepEqual(K('dinner with everyone').invited, ['Maya', 'Leo', 'Sam']));
   test('"everyone except Leo"', () => assert.deepEqual(K('dinner with everyone except leo').invited, ['Maya', 'Sam']));
   test('lowercase names and possessives', () => assert.deepEqual(K("meeting w/ maya & leo's team").invited, ['Maya', 'Leo']));
