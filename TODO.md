@@ -89,7 +89,8 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 ## Reading people
 
 - [x] AI reads the organizer's first text, and the plan is shown back before anyone is texted
-- [ ] Measure how well AI reads first texts: `node bench/kickoffs.js held --prompts FILE`, then `--answers FILE`. Rules alone get 78% fully right
+- [x] Compared one AI read, two AI reads and rules: one AI read wins (`bench/two-step.js`)
+- [ ] Rerun that with real people's messages
 
 ## Limits and abuse
 
@@ -99,6 +100,8 @@ Must be in place before real texting goes live, since every text and AI read cos
 - [ ] Hard monthly caps on AI and texting, with an alert at half. At the cap, AI turns off and the plain rules take over
 - [ ] Daily AI and text limits per person and per phone number, counted on the server, not in the browser
 - [ ] Keep API keys on the server only
+- [ ] Make the AI useless for anything else: the server builds the prompt and accepts only a short text from a verified number in an active plan, caps the answer's length, and returns only checked times, never the model's words. (The demo already never shows what the model writes to guests)
+- [ ] No public "ask AI" address of any kind, and alerts when one number or plan uses far more than usual
 
 **Spam and harassment**
 - [ ] Verify the organizer's phone number before they can plan anything

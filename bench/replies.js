@@ -1,7 +1,7 @@
 // Scores how replies are read against labelled texts. node bench/replies.js dev|held [--show]
 // --prompts FILE writes the prompts for texts the rules pass on; --answers FILE scores a model's answers to them.
 // Each text goes through the real conversation, then the times saved are compared with the label.
-import { readFileSync, writeFileSync } from 'node:fs'; import { buildPrompt, checkReply } from '../parser.js'; import * as bot from '../engine.js'; import { makeCast } from '../cast.js'; import { BLOCK, statusAt } from '../scheduler.js';
+import { readFileSync, writeFileSync } from 'node:fs'; import { buildPrompt, checkReply, read } from '../parser.js'; import * as bot from '../engine.js'; import { makeCast } from '../cast.js'; import { BLOCK, statusAt } from '../scheduler.js';
 const set = process.argv[2] || 'held', show = process.argv.includes('--show'), mon = bot.nextMonday(new Date(2026, 11, 30));
 const SETUPS = { A: [[3, 19, 22], [4, 15, 17]], B: [[0, 10, 13], [1, 14, 18], [2, 18, 21]], C: [[1, 18, 21]] };
 const rows = readFileSync(new URL(`replies-${set}.jsonl`, import.meta.url), 'utf8').trim().split('\n').map(l => JSON.parse(l)), count = { right: 0, wrong: 0, ai: 0 }, by = {};
@@ -13,7 +13,7 @@ for (const [id, r] of rows.entries()) {
   Object.assign(s, { phase: 'asking', title: 'Project meeting', length: 36e5, options: w });
   for (const p of s.people) Object.assign(p, { invited: true, asked: p.organizer ? null : w, questions: 1, said: p.organizer ? w.map(x => ({ kind: 'free', firm: true, ...x })) : [] });
   const p = bot.person(s, 'maya'); let got = 'question', ai = false; // handled as a command, like "who's coming"
-  if (bot.route(s, 'maya', r.text) === 'read') { const u = bot.understand(s, p, r.text); ai = u.ai; let m = null; if (ai && out) out.push({ id, prompt: buildPrompt(r.text, bot.context(s, p)) }); if (ai && answers) { try { m = checkReply(answers.get(id)); } catch { model.bad++; } } if (!ai || m) { if (m) u.reply = m; got = { yes: 'answer', no: 'answer', times: 'answer', unclear: 'ask', suggest: u.reply.times.some(t => t.kind === 'busy') ? 'answer' : 'ask' }[u.reply.intent] || u.reply.intent; if (u.reply.about) got = 'question'; bot.reply(s, 'maya', u.reply); } }
+  if (bot.route(s, 'maya', r.text) === 'read') { const u = read(r.text, bot.context(s, p)); ai = !u.sure; let m = null; if (ai && out) out.push({ id, prompt: buildPrompt(r.text, bot.context(s, p)) }); if (ai && answers) { try { m = checkReply(answers.get(id)); } catch { model.bad++; } } if (!ai || m) { if (m) u.reply = m; got = { yes: 'answer', no: 'answer', times: 'answer', unclear: 'ask', suggest: u.reply.times.some(t => t.kind === 'busy') ? 'answer' : 'ask' }[u.reply.intent] || u.reply.intent; if (u.reply.about) got = 'question'; bot.reply(s, 'maya', u.reply); } }
   let ok = got === r.expect || (got === 'out' && r.expect === 'answer' && !Object.keys(r.works).length) || (got === 'answer' && r.expect === 'out' && !w.some(x => statusAt(p, x.start, BLOCK) === 'yes')), saved = null;
   if (got === 'answer') {
     saved = {}; w.forEach((x, i) => { const h = []; for (let t = x.start; t < x.end; t += BLOCK) if (['yes', 'maybe'].includes(statusAt(p, t, BLOCK))) h.push(bot.place(t).hour); if (h.length > 1) saved[i + 1] = [h[0], h.at(-1) + 0.5]; });

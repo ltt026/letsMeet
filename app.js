@@ -28,19 +28,19 @@ const isIn = p => s.locked !== null && p.invited && !p.out && ['yes', 'maybe'].i
 // ---- reading and sending ----
 async function understand(text, p, run) {
   const { reply, ai } = bot.understand(run, p, text);
-  if (!ai) return [reply, reply.numbers ? 'Last reply: unclear again, so the bot asked for numbers instead of paying for more AI.' : 'Last reply: read by plain rules, no AI.'];
+  if (!ai) return [reply, reply.exact ? 'Last reply: unclear again, so the bot asked for an exact format instead of paying for more AI.' : 'Last reply: simple enough to read without AI.'];
   if (!sample) return [reply, "Last reply: needed AI, but Claude isn't available here, so this is the rules' best guess."];
   let raw;
   try { raw = await askClaude(buildPrompt(text, { ...bot.context(run, p), history: p.chat.slice(0, -1) })); } catch { return [reply, "Last reply: Claude couldn't be reached, so this is the rules' best guess."]; }
   bot.usedAI(run, p);
-  try { return [checkReply(raw), "Last reply: the rules weren't sure, so Claude read it."]; }
+  try { return [checkReply(raw), 'Last reply: Claude read it.']; }
   catch { return [reply, "Last reply: Claude's answer wasn't usable, so this is the rules' best guess."]; }
 }
 
 // The organizer's first text, or a change to it. AI reads it, because a mistake here reaches everyone.
 async function readPlan(text, run) {
   const { rules, ai, prompt, check } = bot.readPlan(run, text), guess = "so this is the rules' reading. Check it closely.";
-  if (!ai) return [rules, `Plan: used up its AI reads, ${guess}`];
+  if (!ai) return [rules, prompt ? `Plan: used up its AI reads, ${guess}` : 'Plan: read exactly as filled in, no AI.'];
   if (!sample) return [rules, `Plan: Claude isn't available here, ${guess}`];
   let raw;
   try { raw = await askClaude(prompt); } catch { return [rules, `Plan: Claude couldn't be reached, ${guess}`]; }
@@ -196,7 +196,7 @@ function draw() {
   $('skip').disabled = reading.size > 0 || (!['confirm', 'organizer', 'asking', 'stuck'].includes(s.phase) && !s.decisions.length);
   $('cost').textContent = cost.money(cost.dollars(spent));
   $('calls').textContent = `${spent.calls} AI ${spent.calls === 1 ? 'call' : 'calls'} counted in this browser. Estimate at ${cost.RATE.model} API prices.${spent.calls ? ` 1,000 calls like these: about ${cost.money(cost.dollars(spent) / spent.calls * 1000)}.` : ''}`;
-  $('reader').textContent = lastReader || "AI reads Alex's plan, and any reply plain rules can't.";
+  $('reader').textContent = lastReader || "AI reads Alex's plan and any reply that isn't a tap, a number, or a plain yes or no.";
   if ($('caldet').open) drawCalendars();
   if (focus) (document.querySelector(`[data-k="${CSS.escape(focus)}"]`) || (inPhone ? $('msg') : null))?.focus({ preventScroll: true });
 }
