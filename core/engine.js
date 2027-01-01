@@ -101,8 +101,8 @@ export function clock(s, now) { if (s.usage.since === null || now - s.usage.sinc
 // A question with a list. intro is the text without the list, for screens that draw the list as buttons.
 // An example made from days this plan really has.
 const exact = s => {
-  const f = frame(s), days = [...new Set(s.limits.map(w => dayNumber(s.day0, w.start)))].filter((d, _, a) => a.length), from = days.length ? days : f.days, few = from.length > 4 ? from.slice(3, 5) : from.slice(0, 2);
-  return few.map((d, i) => { const w = s.limits.find(w => dayNumber(s.day0, w.start) === d), h = w && toHours(s, w); return `${dayName(f, d)} ${h && (h.from > DAY_START || h.to < DAY_END) ? `${hourLabel(h.from)}-${hourLabel(Math.min(h.to, h.from + Math.max(2, s.length / 36e5)))}` : ['7pm-9pm', '3pm-5pm'][i]}`; }).join(', ');
+  const f = frame(s), from = s.options.length && ['asking', 'stuck'].includes(s.phase) ? s.options : s.limits, days = from.length ? [...new Set(from.map(w => dayNumber(s.day0, w.start)))] : f.days, few = days.length > 4 ? days.slice(3, 5) : days.slice(0, 2);
+  return few.map((d, i) => { const w = from.find(w => dayNumber(s.day0, w.start) === d), h = w && toHours(s, w); return `${dayName(f, d)} ${h && (h.from > DAY_START || h.to < DAY_END) ? `${hourLabel(h.from)}-${hourLabel(Math.min(h.to, h.from + Math.max(2, s.length / 36e5)))}` : ['7pm-9pm', '3pm-5pm'][i]}`; }).join(', ');
 };
 const justNumbers = (s, p) => p.asked.length > 1 ? `Send just the numbers that work, or the exact times like "${exact(s)}", or "none"` : `Reply "yes" if this works, or send the exact times that do, like "${exact(s)}", or "none"`;
 const tellOptions = (s, p, intro) => { if (p.asked.length === 1) intro = intro.replace(/(Which|Any) of these work\?$/, 'Does this work for you?'); p.list = p.asked; p.guess = null; tell(p, `${intro}\n${numbered(s, p.asked)}`, { intro, options: p.asked }); };
@@ -148,10 +148,15 @@ function unlock(s, quiet = false) {
 }
 // True if only the organizer is left, in which case it's cancelled.
 function alone(s) {
-  if (s.locked === null || going(s).length > 1 || group(s).some(p => p.asked)) return false;
+  if (s.locked === null || going(s).length > 1 || group(s).some(p => p.asked) || s.decisions.some(d => d.type === 'dropped')) return false;
   tell(boss(s), "That leaves just you, so I've cancelled it."); cancel(s); return true;
 }
-export function decideFor(s, yes) { answerDecision(s, yes); settleMove(s); showNext(s); }
+export function decideFor(s, yes) {
+  const org = boss(s), n = org.chat.length, { type, ids } = s.decisions[0];
+  answerDecision(s, yes); settleMove(s);
+  if (org.chat.length === n) tell(org, s.locked !== null && type !== 'join' ? `OK, it's still ${timeText(s, s.locked)}.` : yes ? `OK, I'm on it. ${say(s, "I'll text you", "It'll show up here")} when it's set.` : `OK, I've told ${names(s, ids)}.`); // never leave them wondering if it went through
+  showNext(s);
+}
 function answerDecision(s, yes) {
   const { type, ids, mins, start, end } = s.decisions.shift(), who = ids.map(i => person(s, i));
   if (type === 'cancel' ? yes : (type === 'out' || type === 'stuck') && !yes) return cancel(s);
@@ -220,6 +225,7 @@ function setLength(s, mins) {
   if (start !== null && in_.every(i => goes(s, person(s, i), start))) {
     const joined = going(s).filter(i => !in_.includes(i));
     drop(s, d => d.type === 'dropped' && d.ids.every(i => joined.includes(i)));
+    for (const d of s.decisions) if (d.type === 'dropped') d.shown = false; // still needs an answer
     announce(s, `It's now ${lengthLabel(mins)}, still ${timeText(s, start)}.${joined.length ? ` ${names(s, joined)} can make it now.` : ''}`);
   } else {
     const stays = start !== null && start + mins * 60e3 <= at(s.day0, dayNumber(s.day0, start), DAY_END) && goes(s, boss(s), start);
@@ -293,7 +299,7 @@ function remove(s, ids) {
 function statusText(s, p, who = false) {
   if (s.phase === 'cancelled') return `The ${s.title.toLowerCase()} is cancelled.`;
   if (s.phase === 'done') return `The ${s.title.toLowerCase()} already happened.`;
-  if (s.locked !== null) return `${cap(s.title)} is ${timeText(s, s.locked)}${s.place ? ` at ${s.place}` : ''}, ${lengthLabel(s.length / 6e4)}. In: ${names(s, going(s))}.${who === true && pending(s).length ? ` Waiting on ${some(pending(s).map(q => q.name))}.` : ''}`;
+  if (s.locked !== null) return `${cap(s.title)} is ${timeText(s, s.locked)}${s.place ? ` at ${s.place}` : ''}, ${lengthLabel(s.length / 6e4)}. In: ${names(s, going(s))}.${who === true && pending(s).length ? ` Waiting on ${some(pending(s).map(q => q.name))}.` : ''}${p.organizer && s.decisions.length ? ` ${question(s).text[0]}` : ''}`;
   const w = s.people.filter(q => q.invited && !q.out && q.asked && q !== p).map(q => q.name), d = s.options.length ? plan(s) : null;
   return `Not set yet.${d && d.start !== null && s.phase === 'asking' ? ` ${timeText(s, d.start)} is in front.` : ''}${w.length ? ` Waiting on ${some(w)}.` : p.asked ? " I'm waiting on your answer." : ''}${who === true ? ` Invited: ${some(group(s).map(q => q.name))}.` : ''}${p.organizer && s.decisions.length ? ` ${question(s).text[0]}` : ''}`;
 }
@@ -368,10 +374,12 @@ function receive(s, id, text, msgId) {
 function command(s, p, c, text) {
   const org = boss(s), over = s.phase === 'cancelled' || s.phase === 'done', ids = (c.who || []).map(n => s.people.find(q => q.name === n).id);
   if (c.type === 'status') return tell(p, p.invited ? statusText(s, p, c.list) : "You're not on anything right now."), true;
+  if (s.phase === 'done' && p.invited) return tell(p, statusText(s, p)), true;
+  if (c.type === 'where' && !p.invited) return tell(p, "You're not on anything right now."), true;
   if (over || !p.invited) return false;
   if (c.type === 'where') return tell(p, s.place ? `It's at ${s.place}.` : p.organizer ? 'You haven\'t told me. Text "meet at ..." and I\'ll pass it on.' : `No place yet. I've asked ${org.name}.`), !s.place && !p.organizer && tell(org, `${p.name} is asking where it is. Text "meet at ..." and I'll tell everyone.`), true;
   if (c.type === 'shift') {
-    if (s.locked === null) return false;
+    if (s.locked === null) return p.asked ? tellOptions(s, p, "There's no set time to move yet. Which of these work?") : tell(p, `There's no set time to move yet. ${statusText(s, p)}`), true;
     const day = dayNumber(s.day0, s.locked), from = place(s.locked).hour + c.mins / 60, to = from + s.length / 36e5;
     if (from < DAY_START || to > DAY_END) return tell(p, `That would be outside 9am to 10pm, and I can't plan that yet. It's still ${timeText(s, s.locked)}.`), true;
     answered(s, p); return suggest(s, p, [{ kind: 'free', day, from, to }]), true;
@@ -404,7 +412,7 @@ function command(s, p, c, text) {
     else if (!ids.length) tell(p, 'Who should I add? Send their name and number, like "Priya 713-555-0134".');
     return true;
   }
-  if (c.type === 'remove') return remove(s, ids), true;
+  if (c.type === 'remove') return ids.length ? remove(s, ids) : tell(p, `${list(c.unknown)} isn't on it.`), true;
   if (c.type === 'place') { s.place = c.place; if (s.locked !== null) announce(s, `Meeting at ${s.place}.`); else tell(p, `Got it, ${s.place}. I'll include it in the invite.`); return true; }
   return false;
 }
@@ -560,6 +568,8 @@ function handle(s, id, r) {
   if (r.intent === 'chat' && p.invited && /^(hi+|hey+|hello|yo|sup|hiya)\b[\s!.]*$/i.test(lastText(p).trim()) && !['cancelled', 'done'].includes(s.phase)) return tell(p, `Hi! ${statusText(s, p)}`);
   // "can i bring my roommate?" is for the organizer, not for me.
   if (!p.organizer && p.invited && !p.asked && !p.out && !r.times.length && ['chat', 'unclear'].includes(r.intent) && !r.about && !['cancelled', 'done'].includes(s.phase) && /^\W*(what|whats|who|whos|how|hows|should|do|does|is there|are there|can|could|may) .{3,}|\?\s*$/i.test(lastText(p)) && !/\b(reschedule|another time|other time|different (time|day)|earlier|later)\b/i.test(lastText(p))) { p.misses = 0; tell(org, `From ${p.name}: "${lastText(p).trim().slice(0, 120)}"`); return tell(p, `I've passed that on to ${org.name}.`); }
+  // A thumbs up to "huh" or "maybe" says nothing. What's set does.
+  if (['chat', 'unclear'].includes(r.intent) && !r.tap && p.invited && !p.asked && s.locked !== null && goes(s, p, s.locked) && /^(huh|wha+t|wdym|confused|im confused|idk|i dont know|not sure|maybe|hm+|wait what|uh+|um+|\?+)[\s!.?]*$/i.test(lastText(p).replace(/['’]/g, '').trim())) return tell(p, `${statusText(s, p)} If that doesn't work for you anymore, just say so.`);
   if (r.intent === 'chat') return r.tap ? undefined : tell(p, '👍');
   if (s.phase === 'done') return tell(p, `The ${s.title.toLowerCase()} already happened.`);
   if (r.intent === 'later') { p.nudged = 0; return tell(p, p.asked ? "No rush, I'll check back." : '👍'); }
@@ -801,7 +811,8 @@ function answerMove(s, p, w, yes) {
 function startMove(s, p, w) {
   const org = boss(s), old = timeText(s, s.locked), name = timeText(s, w.start);
   org.said.push({ kind: 'free', firm: true, start: w.start, end: w.start + whole(s) });
-  const ids = group(s).filter(q => !q.organizer && goes(s, q, s.locked) && statusAt(q, w.start, s.length) === 'unknown').map(q => q.id);
+  const others = group(s).filter(q => !q.organizer), asking = s.decisions.filter(d => d.type === 'dropped').flatMap(d => d.ids), coming = others.some(q => goes(s, q, s.locked));
+  const ids = others.filter(q => (goes(s, q, s.locked) || asking.includes(q.id) || !coming) && statusAt(q, w.start, s.length) === 'unknown').map(q => q.id); // a new time is a new chance for whoever just dropped out
   s.move = { start: w.start, ids, nudged: false };
   drop(s, d => d.type === 'move' || d.type === 'dropped');
   if (ids.length) tell(org, `Checking ${name} with ${names(s, ids)}. ${old} stays on until they say yes.`);
