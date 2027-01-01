@@ -21,7 +21,7 @@ describe('How long it is', () => {
   test('"ok fine" accepts the plan', async () => { for (const t of ['ok fine', 'Ok, fine.', 'yeah thats fine ig', 'sure whatever']) assert.match(await last(FIRST, 'nat', t), /here's a start/, t); });
   test('"fine but ..." is still a change', async () => assert.match(await last(FIRST, 'nat', 'fine but make it 2 hours'), /Hangout, 2 hours/));
   test('a length that does not fit is said, never shortened', async () => { for (const t of ['make it 7 hours', '7 hours']) { const out = await chat(FIRST, 'nat', t, '2 hours'); assert.ok(out.some(x => /^7 hours doesn't fit/.test(x)), t); assert.match(out.at(-1), /Hangout, 2 hours/); } });
-  test('a six hour plan can go all the way to picking times', async () => assert.match(await last(FIRST, 'nat', '6 hours', 'yes'), /1\. Sat Jan 2/));
+  test('a six hour plan can go all the way to picking times', async () => assert.match(await last(FIRST, 'nat', '6 hours', 'yes'), /^Great, Sat Jan 2 at 3pm/));
   test('hours on their own are still when, not how long', () => { for (const t of ['dinner from 3-9pm with Maya', 'dinner with Maya, im free from 3 to 9pm', 'going to dinner with Maya after 6']) assert.equal(parseKickoff(t, ['Maya']).stated, false, t); });
   test('a stated length wins over the hours', () => assert.equal(parseKickoff('2 hr dinner with Maya, can go from 3-9pm', ['Maya']).mins, 120));
   test('lengths in words', () => assert.deepEqual(['two hours', 'six hours', '10 hrs'].map(minutesIn), [120, 360, 600]));
