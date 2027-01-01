@@ -27,8 +27,8 @@ export function makeChat(seed) {
   const a = 12 + rnd(5), b = Math.min(22, a + 4 + rnd(4)), who = names.length > 1 ? `${names.slice(0, -1).join(pick([', ', ' ']))} and ${names.at(-1)}` : names[0];
   const length = { 60: pick(['1 hr', '1 hour', '60 min']), 90: pick(['90 min', '1.5 hr', 'hour and a half']), 120: pick(['2 hr', '2 hours', 'two hour']) }[mins];
   const kick = pick([`${length} hangout ${days.map(day).join(' or ')} with ${who}`, `can we do a ${length} meeting ${days.map(day).join(' or ')} w ${who}`, `hangout w/ ${who} ${days.map(day).join(' or ')}, ${length}`]);
-  const guests = names.map(n => ({ name: n, ...say([a, b]) })), mine = { name: 'luke', free: days.map(() => [a, b]), text: pick([`${h12(a)}-${h12(b)}`, `${h12(a)} to ${h12(b)}${ap(b)}`, `im free ${h12(a)}${ap(a)}-${h12(b)}${ap(b)}`, `between ${h12(a)} and ${h12(b)}`]) };
-  return { kick, mine, guests, days, len, script: [`luke: ${kick}`, 'luke: luke', `luke: ${pick(['yes', 'yep', 'looks good', 'ya', 'perfect'])}`, `luke: ${mine.text}`, ...guests.flatMap(g => [`+${g.name}`, `${g.name}: ${g.text}`])].join('\n') };
+  const guests = names.map(n => ({ name: n, ...say([a, b]) })), mine = { name: 'alex', free: days.map(() => [a, b]), text: pick([`${h12(a)}-${h12(b)}`, `${h12(a)} to ${h12(b)}${ap(b)}`, `im free ${h12(a)}${ap(a)}-${h12(b)}${ap(b)}`, `between ${h12(a)} and ${h12(b)}`]) };
+  return { kick, mine, guests, days, len, script: [`alex: ${kick}`, 'alex: alex', `alex: ${pick(['yes', 'yep', 'looks good', 'ya', 'perfect'])}`, `alex: ${mine.text}`, ...guests.flatMap(g => [`+${g.name}`, `${g.name}: ${g.text}`])].join('\n') };
 }
 export async function playRandom(seed) {
   const c = makeChat(seed), all = [c.mine, ...c.guests], fits = (f, d, t) => f[d] && f[d][0] <= t && t + c.len <= f[d][1];
@@ -45,7 +45,7 @@ const BOSS = ['yes', 'no', 'keep it', 'move it', 'nvm', 'push it back an hour', 
 const WHEN = '(\\w{3} \\w{3} \\d+ at [\\d:]+[ap]m)', SET = new RegExp(`Locked in: ${WHEN}|You're in for ${WHEN}|It's ${WHEN}\\. Can you|Still(?: on for)? ${WHEN}\\.|It's still ${WHEN}|Staying with ${WHEN}|is keeping ${WHEN}|still ${WHEN}`);
 export async function playEvents(seed) {
   let x = seed * 6661 + 29; const rnd = n => { x = (x * 48271) % 2147483647; return x % n; }, pick = a => a[rnd(a.length)];
-  const c = makeChat(seed), who = c.guests.map(g => g.name), more = Array.from({ length: 14 }, () => rnd(9) === 0 ? pick(['~5h', '~13h', '~13h']) : rnd(5) < 2 ? `luke: ${pick(BOSS)}` : `${pick(who)}: ${pick(GUEST)}`);
+  const c = makeChat(seed), who = c.guests.map(g => g.name), more = Array.from({ length: 14 }, () => rnd(9) === 0 ? pick(['~5h', '~13h', '~13h']) : rnd(5) < 2 ? `alex: ${pick(BOSS)}` : `${pick(who)}: ${pick(GUEST)}`);
   const r = await groupChat(`${c.script}\n${more.join('\n')}`), s = r.state, wrong = [], L = r.log, { timeText } = await import('../core/engine.js'), { isIn } = await import('../core/view.js');
   L.forEach((m, i) => { // answered before the next person speaks. Someone who opted out stays unanswered
     if (/^ |^--/.test(m.who) || m.text.startsWith('(')) return;
