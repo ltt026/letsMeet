@@ -490,7 +490,7 @@ function handle(s, id, r) {
   if (r.intent === 'chat') return r.tap ? undefined : tell(p, '👍');
   if (s.phase === 'done') return tell(p, `The ${s.title.toLowerCase()} already happened.`);
   if (r.intent === 'later') { p.nudged = 0; return tell(p, p.asked ? "No rush, I'll check back." : '👍'); }
-  if (s.phase === 'cancelled') return tell(p, `The ${s.title.toLowerCase()} is cancelled, so nothing to do.`);
+  if (s.phase === 'cancelled') return tell(p, `The ${s.title.toLowerCase()} is cancelled${r.intent === 'unclear' ? '. To plan something new, say it like "1 hr dinner saturday with Leo".' : ', so nothing to do.'}`);
   if (!p.invited) {
     if (r.intent === 'out' || r.intent === 'wrong' || r.intent === 'no') return tell(p, "No problem. You're not on it.");
     tell(p, `You're not on ${org.name}'s ${s.title.toLowerCase()} right now. I've asked ${org.name} if you should be.`);
