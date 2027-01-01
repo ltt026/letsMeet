@@ -2,6 +2,13 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: see texts as they happen
+
+Why: during a test there was no easy way to see what people sent and what the bot said back.
+
+- `npm run watch` runs the app and prints every text in and out, with phones shown as their last four digits. `npm start` still prints none of them.
+- Look at `watched` in `web/text.js`.
+
 ## 1 January 2027: bugs found by the first real people
 
 Why: a friend texted a 3pm to 9pm plan and couldn't get the bot to say 6 hours.
