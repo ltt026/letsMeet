@@ -16,6 +16,7 @@ Why: a friend planning "4 hours of roblox" answered the name question with "on f
 
 Why: during a test there was no easy way to see what people sent and what the bot said back.
 
+- It also prints each AI call, with how long it took and what it read, and the startup line says whether AI is on.
 - `npm run watch` runs the app and prints every text in and out, with phones shown as their last four digits. `npm start` still prints none of them.
 - Look at `watched` in `web/text.js`.
 

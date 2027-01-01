@@ -12,3 +12,13 @@ export function makeAI({ key = process.env.ANTHROPIC_API_KEY, model = process.en
     try { return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { throw new Error("AI didn't send JSON"); } // the parser's own error would quote the text into the logs
   };
 }
+
+// Prints each AI call while you test: npm run watch. Says how long it took and what it made of the text, or why it failed.
+export function watchedAI(ai, { print = console.log, clock = Date.now } = {}) {
+  if (!ai) return ai;
+  return async prompt => {
+    const start = clock(), took = () => `${((clock() - start) / 1000).toFixed(1)}s`;
+    try { const out = await ai(prompt); print(`\n    AI read it in ${took()}: ${JSON.stringify(out).replace(/[\u007f-\u009f]/g, '')}`); return out; }
+    catch (e) { print(`\n    AI FAILED after ${took()}: ${e.message}`); throw e; }
+  };
+}

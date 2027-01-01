@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 import { createApp } from '../web/app.js';
 import { openStore } from '../web/store.js';
 import { makeTexter, watched } from '../web/text.js';
+import { watchedAI } from '../web/ai.js';
 process.env.TZ = 'UTC';
 const SECRET = 'whsec_' + Buffer.from('a test secret').toString('base64'), START = Date.UTC(2026, 11, 30, 18), HOUR = 36e5;
 function phones() {
@@ -51,4 +52,9 @@ describe('Watching texts during a test', () => {
   });
   test('a text that fails says so and still fails', async () => { const out = [], t = watched(fake(true), { print: x => out.push(x) }); await assert.rejects(t.send('c', 'hi'), /403/); assert.match(out[0], /NOT SENT: texting said 403/); });
   test('texting off stays off', () => assert.equal(watched(null), null));
+  test('AI calls show the time and the answer, and failures still fail', async () => {
+    const out = []; let t = 0; const clock = () => (t += 1200), print = x => out.push(x.trim());
+    assert.deepEqual(await watchedAI(async () => ({ mins: 240 }), { print, clock })('p'), { mins: 240 }); await assert.rejects(watchedAI(async () => { throw new Error('AI 401'); }, { print, clock })('p'), /401/);
+    assert.deepEqual(out, ['AI read it in 1.2s: {"mins":240}', 'AI FAILED after 1.2s: AI 401']); assert.equal(watchedAI(null), null);
+  });
 });
