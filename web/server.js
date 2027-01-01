@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 import { makeAI } from './ai.js';
 import { makeMailer } from './mail.js';
-import { makeTexter } from './text.js';
+import { makeTexter, watched } from './text.js';
 import { openStore } from './store.js';
 
 const at = f => readFileSync(new URL(f, import.meta.url)), page = at('./public/index.html'), plan = at('./public/plan.html');
@@ -19,7 +19,7 @@ const tags = new Map(), tag = body => { if (!tags.has(body)) tags.set(body, `"${
 const file = (req, res, headers, body) => { const etag = tag(body), same = (req.headers['if-none-match'] ?? '').split(/, ?/).some(t => t.replace(/^W\//, '') === etag); res.writeHead(same ? 304 : 200, { ...headers, etag }); res.end(same ? undefined : body); };
 
 export function serve({ port = +process.env.PORT || 3000, data = process.env.DATA || 'letsmeet.db', secure = !process.env.INSECURE_COOKIES, trust = !!process.env.TRUST_PROXY, ...more } = {}) {
-  const store = openStore(data), app = createApp({ store, ai: makeAI(), mail: makeMailer(), texter: makeTexter(), zone: process.env.ZONE || 'America/Chicago', publicUrl: (process.env.PUBLIC_URL || `http://localhost:${port}`).replace(/\/$/, ''), secret: process.env.APP_SECRET, secure, ...more });
+  const store = openStore(data), app = createApp({ store, ai: makeAI(), mail: makeMailer(), texter: process.env.SHOW_TEXTS ? watched(makeTexter()) : makeTexter(), zone: process.env.ZONE || 'America/Chicago', publicUrl: (process.env.PUBLIC_URL || `http://localhost:${port}`).replace(/\/$/, ''), secret: process.env.APP_SECRET, secure, ...more });
   const server = createServer(async (req, res) => {
     try {
       const path = req.url.split('?')[0], get = req.method === 'GET' || req.method === 'HEAD';

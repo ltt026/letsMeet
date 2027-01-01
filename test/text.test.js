@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { createApp } from '../web/app.js';
 import { openStore } from '../web/store.js';
-import { makeTexter } from '../web/text.js';
+import { makeTexter, watched } from '../web/text.js';
 process.env.TZ = 'UTC';
 const SECRET = 'whsec_' + Buffer.from('a test secret').toString('base64'), START = Date.UTC(2026, 11, 30, 18), HOUR = 36e5;
 function phones() {
@@ -42,4 +42,13 @@ describe('Keeping texting safe', () => {
   test('if texting is down it tries again, and nothing is lost or doubled', async () => { const w = phones(); await w.begin(); const n = w.got('alex').length; w.fail = 503; await w.text('alex', 'whos coming'); w.fail = null; await w.app.textOut(); assert.equal(w.got('alex').length, n); w.t += 60e3; await w.app.textOut(); assert.equal(w.got('alex').length, n + 1); w.t += HOUR; await w.app.textOut(); assert.equal(w.got('alex').length, n + 1); });
   test('one phone can only send so many a day', async () => { const w = phones(); for (let i = 0; i < 130; i++) await w.text('zed', 'hi'); assert.equal(w.got('zed').length, 120); });
   test('off unless it is fully set up', () => assert.equal(makeTexter({ key: 'k', number: '1', secret: '' }), null));
+});
+describe('Watching texts during a test', () => {
+  const fake = fail => ({ number: '+1', genuine: () => true, read: e => e, send: async () => { if (fail) throw new Error('texting said 403'); } });
+  test('shows both directions, and only the end of the number', async () => {
+    const out = [], t = watched(fake(), { print: x => out.push(x), time: () => '1:40 AM' }); t.read({ chat: 'c', from: '+17135550123', text: 'dinner\x1b[2J' }); await t.send('c', 'Got it.\nWhat name?', 'key');
+    assert.deepEqual(out, ['\n1:40 AM  ...0123 -> bot\n    dinner[2J', '\n1:40 AM  bot -> ...0123\n    Got it.\n    What name?']);
+  });
+  test('a text that fails says so and still fails', async () => { const out = [], t = watched(fake(true), { print: x => out.push(x) }); await assert.rejects(t.send('c', 'hi'), /403/); assert.match(out[0], /NOT SENT: texting said 403/); });
+  test('texting off stays off', () => assert.equal(watched(null), null));
 });
