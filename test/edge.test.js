@@ -89,7 +89,7 @@ describe('Starting a plan', () => {
   test('a name inside another word does not match', () => assert.deepEqual(K('meeting with Samantha', ['Sam']).invited, []));
   test('two people with the same first name', () => { const s = go('lunch with sam', c => c.map(p => p.id === 'sam' ? { ...p, name: 'Sam R' } : p.id === 'leo' ? { ...p, name: 'Sam T' } : p)); assert.match(last(s, 'alex'), /Which one: Sam T or Sam R/); });
   test('odd lengths: 45 min, 1h30, 90 min, hour and a half', () => assert.deepEqual(['45 min', '1h30', '90 min', 'an hour and a half', '1.5 hrs', '2-hour'].map(minutesIn), [45, 90, 90, 90, 90, 120]));
-  test('absurd length is capped', () => assert.equal(minutesIn('20 hours'), 240));
+  test('absurd length is capped', () => assert.equal(minutesIn('90 hours'), 1440));
   test('organizer limits the days up front', () => { const s = go('1 hr dinner thurs after 8 with Maya and Leo'); assert.deepEqual(person(s, 'alex').asked.map(bot.spanLabel), ['Thu 8pm to 10pm']); });
   test('asks for tomorrow', () => { const s = go('1 hr meeting tomorrow with Maya'); assert.ok(all(s, 'alex').some(t => /When: Sat Jan/.test(t)), all(s, 'alex').join('|')); });
   test('asks for a weekly meeting', () => { const s = go('weekly 1 hr sync with Maya'); assert.ok(all(s, 'alex').some(t => /can't do repeats/.test(t))); });
@@ -161,7 +161,7 @@ describe('AI reads the plan', () => {
   test('a guest the AI made up is never invited', () => assert.deepEqual(P({ guests: [{ name: 'Maya' }, { name: 'Leo' }] }, 'call with Maya').invited, ['Maya']));
   test('"everyone" can include people not named', () => assert.deepEqual(P({ guests: names.map(name => ({ name })) }, 'dinner with everyone').invited, names));
   test('a surprise stays a surprise even if the AI misses it', () => assert.deepEqual(P({ guests: names.map(name => ({ name })) }, "call with Leo and Sam to plan maya's bday, she cannot know").invited, ['Leo', 'Sam']));
-  test('nonsense lengths and hours are trimmed', () => { const k = P({ guests: [{ name: 'maya' }], mins: 99999, times: [{ day: 3, from: 2, to: 30 }, { day: 8, from: 9, to: 10 }], title: 'x'.repeat(500) }); assert.equal(k.mins, 240); assert.deepEqual(k.limits, [F(3, 9, 22)]); assert.ok(k.title.length <= 40); });
+  test('nonsense lengths and hours are trimmed', () => { const k = P({ guests: [{ name: 'maya' }], mins: 99999, times: [{ day: 3, from: 2, to: 30 }, { day: 8, from: 9, to: 10 }], title: 'x'.repeat(500) }); assert.equal(k.mins, 1440); assert.deepEqual(k.limits, [F(3, 9, 22)]); assert.ok(k.title.length <= 40); });
   test('a plan in the wrong shape falls back to the rules', () => { for (const bad of [null, 'ok', {}, { guests: 'Maya' }]) assert.throws(() => checkPlan(bad, FIRST, names, null)); });
   test('changing one thing keeps guests it did not mention', () => { const old = { title: 'Call', mins: 60, stated: true, invited: ['Maya', 'Leo'], optional: [], limits: [], place: null }; assert.deepEqual(P({ guests: [{ name: 'Maya' }, { name: 'Leo' }], mins: 45 }, 'make it 45 min', old).invited, ['Maya', 'Leo']); });
   test('AI reads of the plan are capped', () => { const s = bot.newState(makeCast(mon), mon); s.planAI = bot.PLAN_AI; assert.equal(bot.readPlan(s, FIRST).ai, false); });

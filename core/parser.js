@@ -267,20 +267,21 @@ export const namesIn = (text, names) => {
   const t = clean(text);
   return names.filter(n => nameRe(n).test(t) || (n.includes(' ') && names.filter(m => m.split(' ')[0] === n.split(' ')[0]).length === 1 && nameRe(n.split(' ')[0]).test(t)));
 };
+const MAX_MINS = 1440, HOURS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']; // the cap only stops nonsense: startPlan says so when a length doesn't fit
 export function minutesIn(t) {
   // "1 hr... wait make it 2": a correction wins over what came before.
   const fix = t.match(/\b(?:make (?:it|that)|actually|scratch that|no wait)\W+(\d(?:\.5)?)(?! ?(?:am|pm|:|-|\d))\b(?! ?(?:h|m)\w*)/);
-  if (fix && /\d ?(h|hr|hrs|hour|hours)\b/.test(t.slice(0, fix.index))) return Math.min(240, fix[1] * 60);
+  if (fix && /\d ?(h|hr|hrs|hour|hours)\b/.test(t.slice(0, fix.index))) return Math.min(MAX_MINS, fix[1] * 60);
   let m, mins = null;
   if ((m = t.match(/(\d+) ?h(?:r|rs|our|ours)? ?(?:and )?(\d+) ?m?/))) mins = +m[1] * 60 + +m[2];
   else if (/\b(an?|one) (hour|hr) and a half\b|\b(hour|hr) and a half\b/.test(t)) mins = 90;
   else if (/\bhalf (an )?(hour|hr)\b/.test(t)) mins = 30;
-  else if (/\bcouple (of )?(hours|hrs)\b|\btwo (hours|hrs)\b/.test(t)) mins = 120;
-  else if (/\bthree (hours|hrs)\b/.test(t)) mins = 180;
+  else if (/\bcouple (of )?(hours|hrs)\b/.test(t)) mins = 120;
+  else if ((m = t.match(new RegExp(`\\b(${HOURS.join('|')}) (?:hours|hrs)\\b`)))) mins = (HOURS.indexOf(m[1]) + 2) * 60;
   else if ((m = t.match(/(\d+(?:[.:]\d+)?)[ -]?(?:h|hr|hrs|hour|hours)\b/))) mins = Math.round(parseFloat(m[1].replace(':', '.')) * 60);
   else if ((m = t.match(/(\d+)(?:ish)?[ -]?(?:m|min|mins|minutes)\b/))) mins = +m[1];
   else if (/\b(an|one) (hour|hr)\b|\b(hour|hr)[ -]?long\b/.test(t)) mins = 60;
-  return mins === null ? null : Math.min(240, Math.max(10, Math.ceil(mins / 5) * 5));
+  return mins === null ? null : Math.min(MAX_MINS, Math.max(10, Math.ceil(mins / 5) * 5));
 }
 export const lengthLabel = m => m < 60 ? `${m} min` : m === 60 ? '1 hour' : m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hours`;
 const KIND = /\b(meeting|dinner|lunch|breakfast|brunch|coffee|call|study session|hangout|practice|rehearsal|sync|party|interview|game)\b/;
@@ -357,6 +358,9 @@ function windowIn(t, base) {
   if (base.first !== null && days.length > 1 && days.at(-1) - days[0] < 6) for (const w of new Set([...wds, ...(/\bweekends?\b/.test(t) ? ['sat', 'sun'] : [])])) if (!has(w)) { const d = Array.from({ length: 7 }, (_, i) => days[0] + i).find(x => WEEKDAYS[weekday(f, x)].toLowerCase() === w); days = [...days, d].sort((a, b) => a - b); }
   return { frame: { ...base, days }, named, capped: named && said.at(-1) >= said[0] + MAX_DAYS, clash: named && wds.length > 0 && !wds.some(has) ? wds[0] : null, wider: days.length !== f.days.length };
 }
+// "it lasts from 3pm to 9pm" is a length as well as a time, and "dinner from 3-9pm" might only be when people are free.
+const LASTS = /\b(lasts?|lasting|runs?|goes|going) (from )?\d|\b(whole|entire|full) (time|thing|window|block)\b/, RANGE = /\d ?(am|pm)? ?(-|to|til|till|until|through) ?\d/;
+export const sameHours = limits => limits.length && limits.every(l => l.from === limits[0].from && l.to === limits[0].to) ? (limits[0].to - limits[0].from) * 60 : null; // minutes, if every day has the same hours
 export function parseKickoff(text, names, base = CLASSIC) {
   const t = markDates(clean(text), base), when = windowIn(t, base), mins = minutesIn(t), has = (n, re) => new RegExp(re.replaceAll('NAME', `(?<![\\p{L}])${esc(clean(n))}`), 'iu').test(t);
   let invited = namesIn(t, names);
@@ -375,9 +379,10 @@ export function parseKickoff(text, names, base = CLASSIC) {
   const rest = invited.concat(twins).reduce((x, n) => x.replace(new RegExp(nameRe(n), 'giu'), ' '), t).replace(/\b(\d+ ?h(rs?|ours?)? ?(and )?\d+ ?m\w*|\d+(\.\d+)?(ish)?[ -]?(h|hr|hrs|hours?|m|min|mins|minutes))\b/g, ' ');
   const all = limitsIn(when.clash ? rest.replace(DAY_RE, ' ') : rest, when.frame);
   const limits = base.first !== null && all.length === when.frame.days.length && all.every(l => l.from <= DAY_START && l.to >= DAY_END) ? [] : all; // the dates already say it
+  const spans = mins === null && LASTS.test(t) && RANGE.test(t) ? sameHours(limits) : null;
   const what = (t.match(new RegExp(`((?:[\\p{L}]+ )?)${KIND.source}`, 'u')) || []), word = (what[1] || '').trim();
   const title = (word && !/^(a|an|the|hr|hrs|hour|hours|min|mins|minutes|for|our|to|up|do|get|grab|have|quick|set|need|schedule|plan|some|and|m|h|long)$/.test(word) ? word + ' ' : '') + (what[2] || 'meeting');
-  return { mins: mins ?? 60, stated: mins !== null, invited, optional, twins, surprise, unknown: strangersIn(text, names), limits,
+  return { mins: mins ?? spans ?? 60, stated: mins !== null || spans !== null, spans: spans !== null, invited, optional, twins, surprise, unknown: strangersIn(text, names), limits,
     ...when, otherWeek: base.first === null && (NOT_NEXT_WEEK.test(t) || /\bweekend|saturday|sunday\b/.test(t)), repeats: /\b(every (week|other week|mon|tue|wed|thu|fri)\w*|weekly|recurring|each week|biweekly)\b/.test(t), title: title[0].toUpperCase() + title.slice(1) };
 }
 // A correction to a plan that's already on the table: "sam doesn't have to come", "make it 45 min", "only friday".
@@ -386,12 +391,13 @@ export function mergePlan(old, text, names) {
   const n = parseKickoff(text, names, old.frame), t = clean(text), named = namesIn(text, names);
   const gone = named.filter(x => !n.invited.includes(x) || new RegExp(`\\b(remove|drop|take off|uninvite|skip|lose) (\\w+ and )?${esc(clean(x))}`, 'iu').test(t));
   const needed = named.filter(x => /\b(has to|have to|needs? to|must|required|needed)\b/.test(t) && !/\b(doesnt|dont|not|isnt)\b/.test(t));
+  if (!n.stated && !n.limits.length && LASTS.test(t) && sameHours(old.limits)) Object.assign(n, { mins: sameHours(old.limits), stated: true, spans: true }); // "it's the whole time"
   if (!n.stated && !n.limits.length && !n.named && !named.length && !n.unknown.length) return null;
   const invited = [...new Set([...old.invited, ...n.invited])].filter(x => !gone.includes(x));
   // New dates keep the hours: "make it february" for a plan that's after 7pm.
-  const h = old.limits[0], sameHours = n.named && !n.limits.length && h && old.limits.every(l => l.from === h.from && l.to === h.to) && (h.from > DAY_START || h.to < DAY_END);
-  return { ...old, frame: n.named || n.wider ? n.frame : old.frame, capped: n.capped, clash: n.clash, named: n.named, invited, optional: [...new Set([...old.optional, ...n.optional])].filter(x => invited.includes(x) && !needed.includes(x)), mins: n.stated ? n.mins : old.mins, stated: old.stated || n.stated,
-    limits: n.limits.length ? n.limits : sameHours ? n.frame.days.map(day => ({ kind: 'free', day, from: h.from, to: h.to })) : n.named ? [] : old.limits, unknown: n.unknown, twins: n.twins, surprise: n.surprise, otherWeek: n.otherWeek, repeats: n.repeats };
+  const h = old.limits[0], keep = n.named && !n.limits.length && h && old.limits.every(l => l.from === h.from && l.to === h.to) && (h.from > DAY_START || h.to < DAY_END);
+  return { ...old, frame: n.named || n.wider ? n.frame : old.frame, capped: n.capped, clash: n.clash, named: n.named, invited, optional: [...new Set([...old.optional, ...n.optional])].filter(x => invited.includes(x) && !needed.includes(x)), mins: n.stated ? n.mins : old.mins, stated: old.stated || n.stated, spans: n.spans,
+    limits: n.limits.length ? n.limits : keep ? n.frame.days.map(day => ({ kind: 'free', day, from: h.from, to: h.to })) : n.named ? [] : old.limits, unknown: n.unknown, twins: n.twins, surprise: n.surprise, otherWeek: n.otherWeek, repeats: n.repeats };
 }
 
 // The exact format for a plan, filled in with what we have, for when a change can't be read any other way.
@@ -423,7 +429,7 @@ Their text changes that plan. Return the whole plan with the change made, and ke
 Return only JSON: {"title": string, "mins": number|null, "guests": [{"name": string, "optional": boolean}], "unknown": [string], "surprise": [string], ${base.first === null ? '' : '"dates": [{"from":"YYYY-MM-DD","to":"YYYY-MM-DD"}], '}"times": [{"day":${base.first === null ? '0-4' : '0-6'},"from":number,"to":number}], "place": string|null, "other_week": boolean, "repeats": boolean}
 
 - title: two or three words, like "Project meeting" or "Dinner".
-- mins: the length they said, or null if they didn't. If they correct themselves, use the last one.
+- mins: the length they said, or null if they didn't. If they correct themselves, use the last one. "it lasts from 3 to 9" is 360, but "dinner from 3-9pm" is only when it could be: null.
 - guests: only contacts who should be invited, spelled as in the list. "everyone" means all of them. Leave out people who are only talked about ("leo told me sam is free") or ruled out. optional: they said it's fine without that person.
 - unknown: people they want there who aren't contacts.
 - surprise: contacts it must be kept secret from. Never put them in guests.
@@ -451,7 +457,7 @@ export function checkPlan(raw, text, names, rules, old = null, base = CLASSIC) {
   const kept = old && frame === old.frame && JSON.stringify(byWeekday(old.limits, frame)) === JSON.stringify(hours.map(({ day, from, to }) => ({ day, from, to })));
   let limits = kept ? old.limits : checkTimes(hours.flatMap(x => frame.days.filter(d => (weekday(frame, d) + 6) % 7 === x.day).map(day => ({ kind: 'free', ...x, day }))), frame);
   if (frame.first !== null && frame.days.every(d => limits.some(l => l.day === d && l.from <= DAY_START && l.to >= DAY_END))) limits = [];
-  return { frame, named: theirs.length > 0 || !!rules?.named, capped: rules?.capped, clash: rules?.clash, title: title ? title[0].toUpperCase() + title.slice(1) : rules?.title ?? 'Meeting', mins: stated ? Math.min(240, Math.max(10, Math.ceil(mins / 5) * 5)) : 60, stated,
+  return { frame, named: theirs.length > 0 || !!rules?.named, capped: rules?.capped, clash: rules?.clash, title: title ? title[0].toUpperCase() + title.slice(1) : rules?.title ?? 'Meeting', mins: rules?.spans ? rules.mins : stated ? Math.min(MAX_MINS, Math.max(10, Math.ceil(mins / 5) * 5)) : 60, stated: stated || !!rules?.spans,
     invited, optional: invited.filter(n => guests.every(g => g.name !== n || g.optional)), unknown: (Array.isArray(raw.unknown) ? raw.unknown : []).filter(x => typeof x === 'string' && x.trim() && !real(x)).map(x => short(x, 30)).slice(0, 5),
     surprise, twins: rules?.twins ?? [], limits,
     place: typeof raw.place === 'string' && raw.place.trim() && clean(text + ' ' + (old?.place ?? '')).includes(clean(raw.place)) ? short(raw.place, 120) : old?.place ?? null, // only words the organizer used
