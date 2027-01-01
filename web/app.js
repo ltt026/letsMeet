@@ -141,9 +141,11 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
       if (what === 'join') {
         count(`joins ${from(ip)}`, max.joinsPerAddress, 'Too many people joining from here today.');
         const name = cleanName(b.name); if (!/\p{L}/u.test(name)) throw new Stop(400, "What's your name?");
-        const known = s.people.find(q => q.name.toLowerCase() === name.toLowerCase());
+        const low = name.toLowerCase(), free = s.people.filter(q => !q.organizer && q.invited && !store.claimed(id).has(q.id)), first = x => x.toLowerCase().split(' ')[0];
+        // "Maya" is Maya Chen and the other way round, as long as there's only one of them left to be.
+        const near = free.filter(q => first(q.name) === first(low) && q.name.includes(' ') !== name.includes(' ')), known = s.people.find(q => q.name.toLowerCase() === low) ?? (near.length === 1 && s.people.filter(q => first(q.name) === first(low)).length === 1 ? near[0] : undefined);
         if (known && (known.organizer || store.claimed(id).has(known.id))) throw new Stop(409, `Someone's already answering as ${known.name}. If that's you, ask ${bot.boss(s).name} to reset it, or add your last initial.`);
-        const person = bot.join(s, name); if (!person) throw new Stop(409, s.people.length >= bot.MAX_PEOPLE ? 'This plan is full.' : `${bot.boss(s).name} isn't taking answers on this right now.`);
+        const person = bot.join(s, known?.name ?? name); if (!person) throw new Stop(409, s.people.length >= bot.MAX_PEOPLE ? 'This plan is full.' : `${bot.boss(s).name} isn't taking answers on this right now.`);
         save(p); return enter(p, person);
       }
       if (what === 'enter') { // a private link from someone's other device
@@ -243,7 +245,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     const [mine, more] = nameAndMore(text), draft = more ? `${c.draft}, ${more.replace(/^((oh|ok|okay|wait|sorry|actually|also|lol|um|uh|and|its|it's|make it)\b[\s,]*)+/i, '')}`.slice(0, 500) : c.draft;
     if (more) store.putChat(chat, null, null, 0, draft, now());
     if (!mine) return line(chat, 'Got that too. And what name should the others see for you?');
-    const name = cleanName(mine.replace(/^\s*(hi|hey)?[,!]?\s*(i'?m|my name is|it'?s|call me|just)\s+/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
+    const name = cleanName(mine.replace(/[’‘]/g, "'").replace(/^\s*(hi|hey|oh|lol|ok)?[,!]?\s*(i'?m|my name is|my name'?s|it'?s|call me|just|this is)\s+/i, '').replace(/[,.!\s]+(btw|here|lol|haha|thanks|thx|please|pls)\W*$/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
     return begin(chat, phone, draft, name[0].toUpperCase() + name.slice(1), zone);
   }
   // "2 hr debrief tmrw" is a plan that's only missing who it's with. Guests mostly chat once a plan is over, so they need both a length and a day.

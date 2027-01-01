@@ -56,6 +56,27 @@ function picks(t, n) {
   return /^\d(?:(?: ?(?:and|&|or|\+|,) ?| )\d)*$/.test(t) ? [...new Set(t.match(/\d/g).map(Number))] : null;
 }
 
+// "omg im so sorry i cant make it", "yeah im down lol": the same answers with something around them.
+const OPENER = /^(ok|okay|oh|omg|lol|lmao|haha|wait|actually|jk|ugh|hey|hi|well|hmm|um|yo|ah|aw|dude|bro|and|(im )?(so |really |very )*sorry)\s+(?=\S)/, CLOSER = /\s+(lol|lmao|haha|tho|bro|dude|guys|(im )?(so |really |very )*sorry)$/, AGREE = /^(yeah|yea|yes|yep|yup|ya|sure|bet|perfect|cool|definitely|totally|absolutely)\s+(?=\S)/;
+const YES2 = /^(i can do (that|it|this|those|either|both|any|all|all of (them|those))|i can (make|do) (that|it|this)( time| day)?( work)?|(im )?good with (that|it|this|those|any|either)|im down for (that|it|this|whatever)|(im )?free (all day|then|both days|all weekend|the whole time|whenever|anytime)( both days| every day)?|(that|those|it|this|these|they)( time| day)?s? (all )?works? (great|perfectly|perfect|well|best|too)( for me)?|(that|this) (time|day) works( for me)?|lets do it|see (you|u|ya) (then|there)|works for me too)$/;
+const plainly = t => {
+  if (/^oh no\b/.test(t)) return null;
+  for (let n = 0; n < 6; n++) {
+    if (YES.test(t) || YES2.test(t)) return 'yes'; if (NO.test(t)) return 'no';
+    if (AGREE.test(t)) { const r = t.replace(AGREE, ''); return YES.test(r) || YES2.test(r) ? 'yes' : plainly(r) === 'yes' ? 'yes' : null; }
+    const r = t.replace(OPENER, ''), cut = r === t ? t.replace(CLOSER, '') : r; if (cut === t) return null; t = cut;
+  }
+  return null;
+};
+// A bare "7" or "6 or 7" when the list doesn't go that high: a start time. Everything that isn't a start inside what they were asked stays a list number.
+function starts(t, windows) {
+  const m = /^(?:(?:i can do|maybe|like|around|at|@|say|how about|let'?s do|lets do|yeah|yes|just|only) )*(\d{1,2}(?::\d\d)?(?: ?(?:,|or|and|\/|&) ?\d{1,2}(?::\d\d)?)*)(?: ?ish)?(?: (?:works?|is|good|great|best|fine|better|ok|perfect|for me|please|pls|then))*$/.exec(t); if (!m) return null;
+  const said = m[1].match(/\d{1,2}(?::\d\d)?/g).map(x => { const [h, mm] = x.split(':'); return { n: +h, m: +(mm ?? 0) / 60, clock: mm !== undefined }; });
+  if (windows.length > 1 && said.some(x => !x.clock && x.n <= windows.length + 1)) return null;
+  const out = said.map(({ n, m }) => { for (const h of n < 9 ? [n + 12] : [n + 12, n]) { const hit = windows.filter(w => h < 24 && w.from <= h + m && h + m < w.to); if (hit.length && (n < 9 || windows.every(w => w.from >= 12) || h === n || !windows.some(w => w.from <= n + m && n + m < w.to))) return hit.map(w => ({ kind: 'free', day: w.day, from: h + m, to: Math.min(DAY_END, h + m + 1) })); } return null; });
+  return out.every(Boolean) ? { intent: 'times', times: out.flat() } : null;
+}
+
 // Answers that need no interpreting. windows: what they were asked about, [{day,from,to}].
 export function quick(text, windows = []) {
   const c = clean(text), t = bare(c);
@@ -67,11 +88,12 @@ export function quick(text, windows = []) {
   if (LATER.test(t)) return { intent: 'later', times: [] };
   if (WRONG.test(t)) return { intent: 'wrong', times: [] };
   if (OUT.test(t)) return { intent: 'out', times: [] };
-  if (YES.test(t)) return { intent: 'yes', times: [] };
+  const said = plainly(t); if (said === 'yes') return { intent: 'yes', times: [] };
   if (COMING.test(t) && !CATCH.test(t)) return { intent: 'yes', times: [] };
-  if (NO.test(t)) return { intent: 'no', times: [] };
+  if (said === 'no') return { intent: 'no', times: [] };
   if (ZONE.test(t)) return { intent: 'unclear', times: [], followup: 'I list every time in the organizer\'s time zone. Which of the listed times work for you?' };
   if (windows.length) {
+    const at = starts(t, windows); if (at) return at;
     const p = picks(t, windows.length);
     if (p && p.length && p.every(n => n >= 1 && n <= windows.length)) return p.length === windows.length ? { intent: 'yes', times: [] } : { intent: 'times', times: p.map(n => ({ kind: 'free', ...windows[n - 1] })) };
     if (p) return { intent: 'unclear', times: [], followup: windows.length === 1 ? 'There\'s only one time listed. Does it work?' : `I only listed ${windows.length}. Which numbers work?` };
@@ -175,7 +197,7 @@ export function parseRules(text, { windows, frame: f = CLASSIC }) {
   if (brief && NOT_NEXT_WEEK.test(t)) return { intent: 'unclear', times: [], weekend: true, followup: "I'm only looking at next week, Mon to Fri. Anything then?" };
   t = t.replace(/\b\d+ ?(min|mins|minutes|hr|hrs|hours?)\b/g, ' '); // lengths aren't clock times
   const everywhere = /\bexcept\b/.test(t);
-  const parts = t.replace(/\b(except( for)?|(any ?thing|any ?time|any ?day|all|every ?day) but)\b/g, ', except').split(/[,;!?\n]|\.(?!\d)|\bbut\b|\bthough\b|\b(?:and|or)\b(?=[^,;]*\b(?:mon|tue|wed|thu|fri|sat|sun|zq)[a-z]*\b[^,;]*(?:\d|\b(?:after|before|whenever|anytime|morning|afternoon|evening|night)))(?<=\d[^,;]*\b(?:and|or))|\bbc\b|\bbecause\b/).map(s => s.trim()).filter(Boolean);
+  const parts = t.replace(/\b(except( for)?|(any ?thing|any ?time|any ?day|all|every ?day) but)\b/g, ', except').split(/[,;!?\n]|\.(?!\d)|\bbut\b|\bthough\b|\b(?:and|or)\b(?=[^,;]*\b(?:mon|tue|wed|thu|fri|sat|sun|zq)[a-z]*\b[^,;]*(?:\d|\b(?:after|before|whenever|anytime|morning|afternoon|evening|night)))(?<=\d[^,;]*\b(?:and|or))|\b(?:and|or)\b(?=\s*(?:mon|tue|wed|thu|fri|sat|sun|zq)[a-z]*\b)(?<=\b(?:morning|afternoon|evening|night)s? (?:and|or))|\bbc\b|\bbecause\b/).map(s => s.trim()).filter(Boolean);
   let lead = null, carry = null, lost = false;
   const times = [];
   for (const c of parts) {
@@ -285,7 +307,12 @@ export function minutesIn(t) {
   return mins === null ? null : Math.min(MAX_MINS, Math.max(10, Math.ceil(mins / 5) * 5));
 }
 export const lengthLabel = m => m < 60 ? `${m} min` : m === 60 ? '1 hour' : m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hours`;
-export const KIND = /\b(meeting|dinner|lunch|breakfast|brunch|coffee|call|study session|hangout|practice|rehearsal|sync|party|interview|game)\b/;
+export const KIND = /\b(meeting|dinner|lunch|breakfast|brunch|coffee|call|study session|hangout|practice|rehearsal|sync|party|interview|(?:movie|game|trivia|poker|wine|date) night|game|movie|drinks|boba|food|bbq|barbecue|karaoke|workout|hike|picnic)\b/;
+// When these usually happen, for a plan that gives no hours. The organizer sees it in the plan and can say otherwise.
+const MEALS = [[/\bbreakfast\b/i, 9, 12], [/\bbrunch\b/i, 10, 15], [/\blunch\b/i, 11, 15], [/\b(dinner|drinks|(movie|game|trivia|poker|wine|date) night)\b/i, 17, DAY_END]];
+export const mealHours = title => { const m = /\b(meeting|call|planning|prep|sync)\b/i.test(title) ? null : MEALS.find(([re]) => re.test(title)); return m ? { from: m[1], to: m[2] } : null; };
+// "2 hr dinner at 7" is 7 to 9. "dinner 7-8" stays what it says.
+const stretch = (limits, mins, t) => mins > 60 && !RANGE.test(t) && !/\b(after|before|by|until|til|till|between)\b/.test(t) ? limits.map(l => l.to - l.from === 1 ? { ...l, to: Math.min(DAY_END, l.from + mins / 60) } : l) : limits;
 
 // Which days and hours the organizer ruled in or out, a clause at a time.
 function limitsIn(t, f) {
@@ -317,12 +344,15 @@ function limitsIn(t, f) {
 const NOT_NAMES = /^(the|a|an|my|me|us|we|i|and|or|if|for|to|at|on|in|of|is|are|it|this|that|next|some|sometime|somewhere|every\w*|all|both|group|team|crew|class|people|ppl|friends?|roommates?|mom|dad|others?|then|also|maybe|pls|please|thanks|asap|free|busy|week|day|days|time|any\w*|after|before|around|about|between|from|until|til|not|no|but|so|just|when\w*|can|could|would|need|want|only|even|whoever|him|her|them|they|he|she|his|hour|hours|hr|hrs|min|mins|minutes?|long|half|one|two|three|like|or|plus|zoom|facetime|dinner|lunch|coffee|breakfast|brunch|study|meeting|call|noon|morning|afternoon|evening|night|ideally|preferably|optional|there|today|tonight|tomorrow|tmrw|tmr|weekends?|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*)$/;
 // Everyone named after "with", for when nobody is a known contact yet. The organizer checks the list before anyone sees it, so a wrong guess
 // here is visible, while a missed person wouldn't be.
-const NOT_IN_NAMES = /^(was|were|now|works?|best|better|good|great|who|whos|whose|is|hes|shes|theyre|thats|has|have|had|get|gets|talk|go|going|over|re|regarding|discuss|plan|finish|review|prep|practice|really|probably|definitely|in|person|online|here|house|place|room|library|cafe|food|snacks|cake|drinks|w|as|well|too|doesnt|dont|isnt|im|ill|lets)$/;
+const NOT_IN_NAMES = /^(was|were|now|works?|best|better|good|great|who|whos|whose|is|hes|shes|theyre|thats|has|have|had|get|gets|talk|go|going|over|re|regarding|discuss|plan|finish|review|prep|practice|really|probably|definitely|in|person|online|here|house|place|room|library|cafe|food|snacks|cake|drinks|w|as|well|too|doesnt|dont|isnt|im|ill|lets|wanna|gonna|tryna|trying|gotta|are|r|you|u|should|shall|will|know|hang|grab|do|eat|see|meet|yo|hey|hi|ok|okay|hows|movie|game|boba|bbq|hike|workout|karaoke|picnic|party|call|hangout)$/;
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\.?';
 const DATES = new RegExp(`\\b(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}|(?:in|early|mid|late|next|this|sometime|for|during|of) ${MONTH})(?![\\p{L}\\d])`, 'giu');
+// "can maya and i do lunch": the names right before "and i".
+const beforeMe = text => { const m = /(?:^|\s|,)(?:and|&|n) (?:i|me)\b/i.exec(text); if (!m) return ''; const w = text.slice(0, m.index).split(/\s+/), bad = x => NOT_NAMES.test(clean(x)) && !/^(and|n|&)$/i.test(x) || NOT_IN_NAMES.test(clean(x)) || !/^(&|[\p{L}'’-]+)$/u.test(x); let i = w.length; while (i > 0 && !bad(w[i - 1].replace(/,$/, ''))) i--; return w.slice(i).join(' '); };
 export function peopleIn(text) {
   text = text.replace(DATES, ' , 1 , '); // "with Maya Jan 15" isn't about someone called Jan
-  const raw = (text.slice(0, 500).match(/(?:\b[Ww]ith\b|\b[Ww]\/|\b[Ww]\b)(.*)$/s) || [, ''])[1], runs = [];
+  const said = text.slice(0, 500), runs = [];
+  const raw = said.match(/(?:\b[Ww]ith\b|\b[Ww]\/|\b[Ww]\b)(.*)$/s)?.[1] ?? said.match(/(?<!\b(?:for|let|tell|remind|help|give|text|send|ask|call|to|from|of|on|at|by|about)\s)\b[Mm]e,? (?!and [Mm]y\b)(.*)$/s)?.[1] ?? beforeMe(said);
   const stop = w => !/^\p{L}[\p{L}\p{M}'’-]+$/u.test(w) || NOT_NAMES.test(clean(w)) || NOT_IN_NAMES.test(clean(w)), big = w => /^\p{Lu}/u.test(w), up = w => w[0].toUpperCase() + w.slice(1);
   for (const [n, part] of raw.replace(/\b([Aa]nd|[Ww]ith|[Mm]aybe|[Pp]lus|[Oo]ptionally|n)\b|\b[Ww]\/|[&+;:\n]|[.!?](?=\s|$)/g, ',').split(',').entries()) {
     const words = part.trim().split(/\s+/).filter(Boolean); let i = 0;
@@ -381,10 +411,11 @@ export function parseKickoff(text, names, base = CLASSIC) {
     loose.some(c => nameRe(n).test(c) && (/\b(would be nice|not required|optional)\b/.test(c)) && invited.some(m => !nameRe(m).test(c))));
   const rest = invited.concat(twins).reduce((x, n) => x.replace(new RegExp(nameRe(n), 'giu'), ' '), t).replace(/\b(\d+ ?h(rs?|ours?)? ?(and )?\d+ ?m\w*|\d+(\.\d+)?(ish)?[ -]?(h|hr|hrs|hours?|m|min|mins|minutes))\b/g, ' ');
   const all = limitsIn(when.clash ? rest.replace(DAY_RE, ' ') : rest, when.frame);
-  const limits = base.first !== null && all.length === when.frame.days.length && all.every(l => l.from <= DAY_START && l.to >= DAY_END) ? [] : all; // the dates already say it
+  let limits = base.first !== null && all.length === when.frame.days.length && all.every(l => l.from <= DAY_START && l.to >= DAY_END) ? [] : all; // the dates already say it
+  if (mins !== null) limits = stretch(limits, mins, t);
   const spans = mins === null && LASTS.test(t) && RANGE.test(t) ? sameHours(limits) : null;
-  const what = (t.match(new RegExp(`((?:[\\p{L}]+ )?)${KIND.source}`, 'u')) || []), word = (what[1] || '').trim();
-  const title = (word && !/^(zq[a-z]*|a|an|the|hr|hrs|hour|hours|min|mins|minutes|for|our|to|up|do|get|grab|have|quick|set|need|schedule|plan|some|and|m|h|am|pm|a|p|long)$/.test(word) ? word + ' ' : '') + (what[2] || 'meeting');
+  const what = (rest.match(new RegExp(`((?:[\\p{L}]+ )?)${KIND.source}`, 'u')) || []), word = (what[1] || '').trim();
+  const title = (word && !/^(zq[a-z]*|a|an|the|hr|hrs|hour|hours|min|mins|minutes|for|our|to|up|do|get|grab|have|quick|set|need|schedule|plan|some|and|m|h|am|pm|a|p|long|wanna|go|lets|maybe|like|with|w|us|we|me|i|in|at|on|sometime|week|weekend|next|this|or|then|of|hey|yo|can|could|would|love|want|tonight|tmrw|eat|host|throw|plans?|planning|another|new|trying|noon|mon\w*|tue\w*|wed\w*|thu\w*|fri\w*|sat\w*|sun\w*)$/.test(word) ? word + ' ' : '') + (what[2] || 'meeting');
   return { mins: mins ?? spans ?? 60, stated: mins !== null || spans !== null, spans: spans !== null, invited, optional, twins, surprise, unknown: strangersIn(text, names), limits,
     ...when, otherWeek: base.first === null && (NOT_NEXT_WEEK.test(t) || /\bweekend|saturday|sunday\b/.test(t)), repeats: /\b(every (week|other week|mon|tue|wed|thu|fri)\w*|weekly|recurring|each week|biweekly)\b/.test(t), title: title[0].toUpperCase() + title.slice(1) };
 }
@@ -397,10 +428,11 @@ export function mergePlan(old, text, names) {
   if (!n.stated && !n.limits.length && LASTS.test(t) && sameHours(old.limits)) Object.assign(n, { mins: sameHours(old.limits), stated: true, spans: true }); // "it's the whole time"
   if (!n.stated && !n.limits.length && !n.named && !named.length && !n.unknown.length) return null;
   const invited = [...new Set([...old.invited, ...n.invited])].filter(x => !gone.includes(x));
-  // New dates keep the hours: "make it february" for a plan that's after 7pm.
-  const h = old.limits[0], keep = n.named && !n.limits.length && h && old.limits.every(l => l.from === h.from && l.to === h.to) && (h.from > DAY_START || h.to < DAY_END);
+  // New dates keep the hours: "make it february" for a plan that's after 7pm. So does "make it sunday".
+  const allDay = n.limits.length > 0 && n.limits.every(l => l.from <= DAY_START && l.to >= DAY_END) && !/\b(any ?time|all day|whole day|whenever)\b/.test(t);
+  const h = old.limits[0], keep = (n.named && !n.limits.length || allDay) && h && old.limits.every(l => l.from === h.from && l.to === h.to) && (h.from > DAY_START || h.to < DAY_END);
   return { ...old, frame: n.named || n.wider ? n.frame : old.frame, capped: n.capped, clash: n.clash, named: n.named, invited, optional: [...new Set([...old.optional, ...n.optional])].filter(x => invited.includes(x) && !needed.includes(x)), mins: n.stated ? n.mins : old.mins, stated: old.stated || n.stated, spans: n.spans,
-    limits: n.limits.length ? n.limits : keep ? n.frame.days.map(day => ({ kind: 'free', day, from: h.from, to: h.to })) : n.named ? [] : old.limits, unknown: n.unknown, twins: n.twins, surprise: n.surprise, otherWeek: n.otherWeek, repeats: n.repeats };
+    limits: n.limits.length && !(keep && allDay) ? stretch(n.limits, n.stated ? n.mins : old.stated ? old.mins : 60, t) : keep ? (allDay ? n.limits.map(l => l.day) : n.frame.days).map(day => ({ kind: 'free', day, from: h.from, to: h.to })) : n.named ? [] : old.limits, unknown: n.unknown, twins: n.twins, surprise: n.surprise, otherWeek: n.otherWeek, repeats: n.repeats };
 }
 
 // The exact format for a plan, filled in with what we have, for when a change can't be read any other way.
@@ -478,20 +510,21 @@ export const mattersFor = text => /\d|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b
 
 // Requests that aren't about availability. No AI involved.
 export function parseCommand(text, names) {
-  const t = bare(clean(text));
+  const t = bare(clean(text)), ask = t.replace(/^((ok|okay|oh|wait|actually|and|also|lol|hey|pls|please|um+|so|yo|sorry)\s+)+(?=\S)/, '');
   if (/^(stop|stopall|quit|end|unsubscribe)$/.test(t)) return { type: 'stop' };
   if (/^(start|unstop|resume)$/.test(t)) return { type: 'start' };
-  if (/^(pls |please |ok |actually )?(cancel|call off|call it off|scrap|never ?mind|nvm|forget it)( (it|this|that|the (meeting|whole thing)|everything))?$/.test(t)) return { type: 'cancel' };
+  if (/^(pls |please |ok |actually )?(cancel|call off|call it off|scrap)( (it|this|that|the (meeting|whole thing|plan|dinner|lunch|call)|everything))?$/.test(ask)) return { type: 'cancel' };
+  if (/^(never ?mind|nvm|forget (it|that|this))( that| it)?$/.test(ask)) return { type: 'cancel', soft: true }; // "nvm" about a question isn't "call the whole thing off"
   if (/\b(running|gonna be|going to be|ill be|be a (bit|little)|be) .{0,12}late\b|\b\d+ (min|mins|minutes) late\b|^(on my way|omw)\b/.test(t)) return { type: 'late' };
-  if (/\b(who|whos)\b.{0,12}\b(coming|in|going|answered|replied|left)\b|\bwhat ?time\b|^when (is|are|do)\b|\bany (update|news)s?\b|^(status|update)$|\bis (it|this) (set|happening|locked|still on)\b|\bdid \w+ (answer|reply)\b/.test(t)) return { type: 'status' };
+  if (/\b(who|whos)\b.{0,12}\b(coming|in|going|answered|replied|left)\b|\bwhat ?time\b|^when (is|are|do)\b|\bany (update|news)s?\b|^(status|update)$|\bis (it|this) (set|happening|locked|still on)\b|\bdid \w+ (answer|reply)\b/.test(t)) return { type: 'status', list: /\bwhos?\b/.test(t) };
   let m;
   if ((m = text.match(/^\s*(?:location|place|room)\s*(?:is|:)\s*(.+)/i) || text.match(/^\s*(?:let'?s |we'?ll |we will )?meet(?:ing)? (?:at|in|on) (?!\d)(.+)/i))) return { type: 'place', place: m[1].trim().slice(0, 120) };
   if (/\bhow long\b.{0,25}\b(meeting|this|it|be|take|thing)\b/.test(t)) return { type: 'status' };
   if (/^where\b|\bwhat (room|building|place)\b|\b(zoom|meet) link\b/.test(t)) return { type: 'where' };
   const who = namesIn(text, names);
-  const adding = t.match(/^(?:pls |please |oh |actually )?(?:can (?:you|u|we) |could (?:you|we) |lets )?(?:also )?(?:add|invite|include)\b(.*)/);
+  const adding = ask.match(/^(?:can (?:you|u|we) |could (?:you|we) |lets )?(?:also )?(?:add|invite|include)\b(.*)/);
   if (adding) return { type: 'add', who, named: peopleIn('with ' + adding[1].replace(/\b(to (it|this|the .*)|as well|too|please|pls)\b/g, ' ')), unknown: strangersIn('with ' + adding[1].replace(/\b(my|friend|roommate|classmate|too|as well|please|pls|to (it|this|the .*))\b/g, ' ').trim(), names) };
-  if (who.length && /^(remove|drop|kick|uninvite|take off|skip)\b|\b(isnt|not) (coming|needed)\b|^(go )?without\b/.test(t)) return { type: 'remove', who };
+  if (who.length && /^(remove|drop|kick|uninvite|take off|skip)\b|\b(isnt|not) (coming|needed)\b|^(go )?without\b/.test(ask)) return { type: 'remove', who };
   const mins = minutesIn(t);
   if (mins !== null && /\b(make it|instead|shorter|longer|only need|change (it )?to|can we do|could we do|cut it|need)\b/.test(t) && !/\blate\b/.test(t)) return { type: 'length', mins };
   return null;
