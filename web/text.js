@@ -8,7 +8,7 @@ export function makeTexter({ key = process.env.LINQ_API_KEY, number = process.en
   const sign = Buffer.from(secret.trim().replace(/^whsec_/, ''), 'base64');
   return {
     number: number.replace(/[^\d+]/g, ''),
-    // once: the same for every try of one message, so a retry after a lost answer can't send it twice.
+    // once: the same for every try of one message, so a retry after a lost answer isn't delivered twice.
     async send(chat, text, once = randomUUID()) {
       const res = await send(`${base}/chats/${encodeURIComponent(chat)}/messages`, { method: 'POST', signal: AbortSignal.timeout(timeout), headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'idempotency-key': once }, body: JSON.stringify({ message: { parts: [{ type: 'text', value: text }] } }) });
       if (!res.ok) throw Object.assign(new Error(`texting said ${res.status}`), { status: res.status });

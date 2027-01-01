@@ -71,7 +71,7 @@ export function busyFromICS(text, from, to) {
     };
     if (!x.rule || x.moved != null) { add(wall); continue; }
     const { FREQ, INTERVAL = 1, COUNT, UNTIL, BYDAY, WKST = 'MO' } = x.rule;
-    if (FREQ !== 'WEEKLY' && FREQ !== 'DAILY') { add(wall); unread++; continue; }
+    if (FREQ !== 'WEEKLY' && FREQ !== 'DAILY') { add(wall); const end = UNTIL && when(UNTIL, {}, tz); if (wall < to && !(end && end.wall + DAY < from)) unread++; continue; }
     const u = UNTIL && when(UNTIL, {}, tz), until = u ? toUTC(u.wall + (u.allDay ? DAY - 1 : 0), u.tz) : Infinity, stop = Math.min(to, until) + 2 * DAY;
     const wd = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], days = BYDAY ? BYDAY.split(',').map(d => wd.indexOf(d.slice(-2))) : null;
     const weekOf = wall - (new Date(wall).getUTCDay() - wd.indexOf(WKST) + 7) % 7 * DAY; // every other week depends on which day a week starts
