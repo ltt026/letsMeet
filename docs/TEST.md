@@ -17,6 +17,8 @@ If the tunnel restarts, its address changes, so repeat steps 4 to 6. Delete old 
 
 ## Try it alone first
 
+To see every text as it happens, run `npm run watch` instead of `npm start`. Tell your testers you can read them.
+
 Text the bot's number: "1 hr dinner tomorrow with (a friend)". Go through the whole thing, using a second phone or the page as the friend.
 
 ## Then 3 to 5 real plans
