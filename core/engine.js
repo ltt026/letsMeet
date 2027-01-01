@@ -242,8 +242,10 @@ export function join(s, name) {
 // Their real calendar, as busy times only. Anything they were being asked gets worked out again.
 export function setCalendar(s, id, busy) {
   const p = person(s, id); p.calendar = busy.map(({ start, end }) => ({ start, end })); p.connected = true;
-  if (!p.asked || s.locked !== null || !['organizer', 'asking'].includes(s.phase)) return tell(p, "Got your calendar. I only keep the busy times, not what they are.");
-  p.asked = p.guess = p.list = null; p.questions = 0; p.said = [];
+  const none = p.organizer && s.phase === 'organizer' && !p.asked; // told there's no time open, so a corrected calendar is their answer
+  if (!p.asked && !none || s.locked !== null || !['organizer', 'asking'].includes(s.phase)) return tell(p, "Got your calendar. I only keep the busy times, not what they are.");
+  if (!none) p.said = [];
+  p.asked = p.guess = p.list = null; p.questions = 0;
   tell(p, "Got your calendar. I only keep the busy times, not what they are.");
   if (p.organizer) s.options = [];
   const n = p.chat.length; advance(s); settleMove(s); showNext(s);
