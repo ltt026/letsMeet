@@ -369,6 +369,9 @@ function receive(s, id, text, msgId) {
       const also = !typed || yes || no ? null : (other?.[0]?.test(plain) || !p.asked && q.type !== 'cancel' && !/\b(i|im)\b/.test(plain) && plainly(plain) === 'yes' ? true : other?.[1]?.test(plain) ? false : null);
       if (also === true || also === false) { decideFor(s, also); return 'done'; }
       if (yes || no) { decideFor(s, yes); return 'done'; }
+      // "nah 6" to "could it be 7?" keeps the 6.
+      const kept = q.type === 'move' && /^\W*(?:no+|nah+|nope)\b[\s,]*(?:lets |keep |stick with |stay |do |at |it |its )*(\d{1,2})(?::?(\d\d))? ?(?:am|pm)?\W*$/i.exec(said.replace(/['’]/g, ''));
+      if (kept && (s.locked !== null ? [s.locked] : s.options.map(o => o.start)).some(t => +kept[1] % 12 + (kept[2] ?? 0) / 60 === place(t).hour % 12)) { decideFor(s, false); return 'done'; }
       const at_ = q.type === 'stuck' && s.near !== null && /^(?:(?:ok|okay|yes|yeah|yea|fine|sure|lets do|do|go with|ill take|at) )*(\d{1,2})(?::?(\d\d))? ?(?:am|pm)?(?: (?:then|works|it is|is fine|is good))*$/.exec(said.toLowerCase().replace(/['’.!,]/g, '').trim()), near = at_ && place(s.near).hour; // "ok 7:30" is a yes to 7:30
       if (at_ && +at_[1] % 12 + (at_[2] ?? 0) / 60 === near % 12) { decideFor(s, true); return 'done'; }
     }

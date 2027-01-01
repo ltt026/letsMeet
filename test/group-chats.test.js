@@ -33,3 +33,9 @@ says('"mornings only" is not a guest', 'alex: coffee with nina and sam next week
 says('each day keeps its own hours', 'alex: meeting with maya tues 5-8, weds 6-9\nalex: alex', 'alex', /Tue Jan 5 5pm-8pm; Wed Jan 6 6pm-9pm/);
 says('"poker night fri 8pm" is at 8', 'alex: poker night fri 8pm with leo\nalex: alex', 'alex', /8pm-9pm/);
 says('moving lunch to another day keeps it at lunchtime', 'alex: lunch with maya and sam thurs\nalex: alex\nalex: yes\nalex: 12-2\n+maya\nmaya: 12 only\n+sam\nsam: 1 only\nalex: friday then', 'sam', /Fri Jan 8, 11am to 3pm/);
+says('"ok 7:30" is not a yes to 8', 'alex: dinner tonight with leo and priya\nalex: alex\nalex: yes\nalex: 7:30 or 8\n+leo\nleo: 8\n+priya\npriya: 7:30 only i have work at 9:30\nalex: ok 7:30', 'priya', /Locked in: Fri Jan 1 at 7:30pm/);
+says('"nah 6" to a guest asking for 7 keeps 6', 'alex: dinner sat at 6 with leo and maya\nalex: alex\nalex: yes\n+leo\nleo: can we do 7 instead\nalex: nah 6', 'leo', /Alex said no to Sat Jan 2 at 7pm/);
+says('"anytime after 8" stays on the night that was asked about', 'alex: movie with maya friday\nalex: alex\nalex: yes\nalex: anytime after 8', 'alex', /can do Fri Jan 8 from 8pm to 10pm\./);
+says('"30 minute" is a length', 'alex: 30 minute call with maya tues\nalex: alex', 'alex', /^Here's the plan:\nCall, 30 min/);
+says('"mon-thurs" is four days', 'alex: meeting with maya mon-thurs\nalex: alex', 'alex', /Mon Jan 4 to Thu Jan 7\nNeed: Maya\n/);
+says('an answer with a thank you in it is still an answer', 'alex: call with maya tues 1-3\nalex: alex\nalex: yes\nalex: yes\n+maya\nmaya: Tuesday at 2 would be perfect, thank you!', 'maya', /Locked in: Tue Jan 5 at 2pm/);
