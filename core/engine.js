@@ -2,7 +2,7 @@
 import { almostNumber, pretty, readContacts, redact } from './contacts.js';
 import { BLOCK, decide, openings, startsIn, statusAt } from './scheduler.js';
 import { MAX_DAYS, WEEKDAYS, dayName, dayNumber, midnight, shortDate, weekday } from './dates.js';
-import { buildPlanPrompt, checkPlan, formNames, mergePlan, parseForm, planForm, quick, DAY_START, DAY_END, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, mealHours, parseCommand, parseKickoff, peopleIn, read, sameHours, whenText } from './parser.js';
+import { buildPlanPrompt, checkPlan, formNames, mergePlan, parseForm, planForm, quick, DAY_START, DAY_END, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, mealHours, plainly, parseCommand, parseKickoff, peopleIn, read, sameHours, whenText } from './parser.js';
 
 export const at = (day0, day, h) => {
   const d = new Date(day0);
@@ -32,7 +32,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 // For texts: nobody wants to read 40 names.
 const some = a => a.length > 5 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3} others` : list(a);
 // "a dinner", "an interview", but just "food" and "drinks".
-const some1 = s => { const t = s.title.toLowerCase(); return /^(food|drinks|boba|karaoke|bbq|trivia|.*[^s]s)$/.test(t) ? t : `${/^[aeio]|^u(?!ni|se)/.test(t) ? 'an' : 'a'} ${t}`; };
+const some1 = s => { const t = s.title.toLowerCase(); return /^(food|drinks|boba|karaoke|gym|bbq|trivia|.*[^s]s)$/.test(t) ? t : `${/^[aeio]|^u(?!ni|se)/.test(t) ? 'an' : 'a'} ${t}`; };
 const cap = t => t[0].toUpperCase() + t.slice(1);
 
 // cast: [{id,name,organizer,connected,events:[{start,end,what}]}]
@@ -354,6 +354,11 @@ function receive(s, id, text, msgId) {
       const said = text.trim(), word = said.toLowerCase().replace(/[^a-z' ]/g, '').trim(), typed = !(p.asked && s.lastAsk === 'times');
       const yes = said === q.text[1] || (typed && /^(y|ye|yes|yea|yeah|yep|yup|sure|ok|okay|k|kk|go ahead|go for it|do it|sounds good|fine|yes please|thats fine|that's fine)$/.test(word));
       const no = said === q.text[2] || (typed && /^(n|no|nah|nope|no thanks|dont|don't|not yet|no way)$/.test(word));
+      // What people say instead of yes and no: "ugh ok", "keep it", "move it".
+      const plain = word.replace(/'/g, ''), other = typed && !yes && !no && ({ dropped: [/^((lets )?keep( it)?( without (them|him|her))?|still on|go without( them)?|its fine)$/, /^((lets )?(move|change|reschedule)( it)?|(find )?(a )?new time|pick another time)$/],
+        out: [/^(go (on )?(ahead )?without( them| him| her)?|(ok |fine )?without (them|him|her)|keep it)$/, null], stuck: [/^(go (on )?(ahead )?without( them| him| her)?|(ok |fine )?without (them|him|her)|lock it( in)?)$/, null], silent: [/^(dont wait|go without( them)?|lock)$/, /^(wait|keep waiting|give (it|them) (more )?time)$/], cancel: [null, /^(keep( it)?( going)?|no dont)$/] })[q.type];
+      const also = !typed || yes || no ? null : (other?.[0]?.test(plain) || !p.asked && q.type !== 'cancel' && !/\b(i|im)\b/.test(plain) && plainly(plain) === 'yes' ? true : other?.[1]?.test(plain) ? false : null);
+      if (also === true || also === false) { decideFor(s, also); return 'done'; }
       if (yes || no) { decideFor(s, yes); return 'done'; }
     }
   }
@@ -365,6 +370,12 @@ function command(s, p, c, text) {
   if (c.type === 'status') return tell(p, p.invited ? statusText(s, p, c.list) : "You're not on anything right now."), true;
   if (over || !p.invited) return false;
   if (c.type === 'where') return tell(p, s.place ? `It's at ${s.place}.` : p.organizer ? 'You haven\'t told me. Text "meet at ..." and I\'ll pass it on.' : `No place yet. I've asked ${org.name}.`), !s.place && !p.organizer && tell(org, `${p.name} is asking where it is. Text "meet at ..." and I'll tell everyone.`), true;
+  if (c.type === 'shift') {
+    if (s.locked === null) return false;
+    const day = dayNumber(s.day0, s.locked), from = place(s.locked).hour + c.mins / 60, to = from + s.length / 36e5;
+    if (from < DAY_START || to > DAY_END) return tell(p, `That would be outside 9am to 10pm, and I can't plan that yet. It's still ${timeText(s, s.locked)}.`), true;
+    answered(s, p); return suggest(s, p, [{ kind: 'free', day, from, to }]), true;
+  }
   if (c.type === 'late') {
     if (s.locked === null) return false;
     if (!goes(s, p, s.locked)) handle(s, p.id, { intent: 'yes', times: [] }); // "omw" from someone not counted yet means they're coming
@@ -413,6 +424,7 @@ export function readPlan(s, text) {
   const form = parseForm(text, names, old, old?.frame ?? today); if (form) return { rules: form, ai: false };
   const fresh = !old || looksLikeKickoff(text, names) && s.phase !== 'confirm', from = fresh ? null : old, rules = from ? mergePlan(from, text, names) : parseKickoff(text, names, today);
   if (s.links && rules) rules.unknown = [];
+  if (from && rules && same(rules, from) && !rules.outside) return { rules: null, ai: s.planAI < PLAN_AI && mayAI(s, boss(s)), prompt: buildPlanPrompt(redact(text), names, from, from.frame ?? today), check: raw => { const k = checkPlan(raw, text, names, null, from, from.frame ?? today); return same(k, from) ? null : k; } };
   return { rules, ai: s.planAI < PLAN_AI && mayAI(s, boss(s)), prompt: buildPlanPrompt(redact(text), names, from, from?.frame ?? today), check: raw => { const k = checkPlan(raw, text, names, rules, from, from?.frame ?? today); return from && same(k, from) ? null : k; } };
 }
 const same = (a, b) => planForm(a) === planForm(b) && !a.unknown?.length && !a.surprise?.length; // it saw nothing to change
@@ -450,6 +462,7 @@ export function startPlan(s, k) {
     invited: p.organizer || invited.includes(p.name), required: !k.optional.includes(p.name) });
   if (s.links) s.people = s.people.filter(p => p.invited || p.chat.length); // names read as people that turned out not to be
   showPlan(s, [k.stated ? '' : `You didn't say how long, so I guessed an hour.${k.assumed ? '' : wholeTime(k)}`, gone.length ? `${list(gone)} asked me not to text them, so I left them off.` : '', k.unknown.length ? `Not on it yet: ${list(k.unknown)}. ${ASK_NUMBER(k.unknown)}` : '',
+    k.outside ? `I can only plan between 9am and 10pm for now, so ${k.outside} won't work. Send another time if this isn't right.` : '',
     k.surprise.length ? `I left ${list(k.surprise)} off, since it sounds like a surprise.` : '', k.clash ? `The date and the day of the week don't match, so I went with the date.` : '', k.capped ? `I'll look at the first ${MAX_DAYS} days of that.` : '', k.repeats ? "I can't do repeats yet, so I'll find the first one." : ''].filter(Boolean));
 }
 const ASK_NUMBER = names => `Send me ${names.length > 1 ? 'their numbers' : `${names[0]}'s number`}, like "${names[0]} 713-555-0134", and I'll add them.`;
@@ -521,6 +534,7 @@ function checkingPlan(s, p, c, text) {
   if (r && ['chat', 'later', 'media'].includes(r.intent)) { tell(p, r.intent === 'media' ? 'I can only read text. Does the plan look right?' : `No rush. ${say(s, "I won't text anyone", 'Nobody else sees it')} until you say the plan looks right.`); return 'done'; }
   if (c?.type === 'cancel') { cancel(s); return 'done'; }
   if (c?.type === 'status' || c?.type === 'where' && s.place) { showPlan(s); return 'done'; }
+  if (/^(how|what|when|who|will|does|do) .*\b(works?|answer|happens|reply|respond|know|see|text(ing)?|ask(ing)?|next)\b/i.test(t) && !/\d/.test(t)) return tell(p, `Say "yes" if the plan looks right and tell me when you're free. ${say(s, "Then I'll text the others to find a time", "Then I'll give you a link to send the others, and they can answer on the page or by text")}.`), 'done';
   const named = /^(?:no,? |actually,? |and )*(?:(?:it'?s|it’s|its) (?:called|named)|call it|name it|title(?: is|:)?|the (?:name|title) is) ["“]?([^"”\n]{2,40}?)["”]?[.!]*$/i.exec(t);
   if (named) { s.title = named[1][0].toUpperCase() + named[1].slice(1); showPlan(s); return 'done'; }
   if (c && ['add', 'remove', 'length', 'place'].includes(c.type) && (c.type !== 'remove' || c.who.length)) { command(s, p, c, text); if (s.phase === 'confirm' && !(c.type === 'add' && !c.who.length && !c.named?.length)) showPlan(s); return 'done'; }
@@ -545,7 +559,7 @@ function handle(s, id, r) {
   if (r.intent === 'chat' && s.phase === 'cancelled' && !r.tap && quick(lastText(p))?.intent !== 'chat') return tell(p, `The ${s.title.toLowerCase()} is cancelled.${p.organizer ? ' To plan something new, say it like "1 hr dinner saturday with Leo".' : ''}`); // a thumbs up would look like agreeing to it
   if (r.intent === 'chat' && p.invited && /^(hi+|hey+|hello|yo|sup|hiya)\b[\s!.]*$/i.test(lastText(p).trim()) && !['cancelled', 'done'].includes(s.phase)) return tell(p, `Hi! ${statusText(s, p)}`);
   // "can i bring my roommate?" is for the organizer, not for me.
-  if (!p.organizer && p.invited && !p.asked && !p.out && !r.times.length && ['chat', 'unclear'].includes(r.intent) && !r.about && !['cancelled', 'done'].includes(s.phase) && /^\W*(what|who|whos|how|should|do|does|is there|are there|can|could|may) .{3,}|\?\s*$/i.test(lastText(p)) && !/\b(reschedule|another time|other time|different (time|day)|earlier|later)\b/i.test(lastText(p))) { p.misses = 0; tell(org, `From ${p.name}: "${lastText(p).trim().slice(0, 120)}"`); return tell(p, `I've passed that on to ${org.name}.`); }
+  if (!p.organizer && p.invited && !p.asked && !p.out && !r.times.length && ['chat', 'unclear'].includes(r.intent) && !r.about && !['cancelled', 'done'].includes(s.phase) && /^\W*(what|whats|who|whos|how|hows|should|do|does|is there|are there|can|could|may) .{3,}|\?\s*$/i.test(lastText(p)) && !/\b(reschedule|another time|other time|different (time|day)|earlier|later)\b/i.test(lastText(p))) { p.misses = 0; tell(org, `From ${p.name}: "${lastText(p).trim().slice(0, 120)}"`); return tell(p, `I've passed that on to ${org.name}.`); }
   if (r.intent === 'chat') return r.tap ? undefined : tell(p, '👍');
   if (s.phase === 'done') return tell(p, `The ${s.title.toLowerCase()} already happened.`);
   if (r.intent === 'later') { p.nudged = 0; return tell(p, p.asked ? "No rush, I'll check back." : '👍'); }
@@ -611,7 +625,7 @@ function handle(s, id, r) {
     return tell(p, goes(s, p, w.start) ? `Great, noted. ${say(s, "I'll text you once I know", "It'll show up here once I know")}.` : `OK, thanks. ${say(s, "I'll text you either way", "It'll show up here either way")}.`);
   }
   // Free only outside what's on the table: "2" when it's 1 to 2. That's an idea, not an answer.
-  const table = s.locked === null && ['organizer', 'asking', 'stuck'].includes(s.phase) ? p.asked || (p.organizer ? s.options : []) : [], offered = times.filter(t => t.kind === 'free').map(t => ({ start: at(s.day0, t.day, t.from), end: at(s.day0, t.day, t.to) }));
+  const table = s.locked === null && ['organizer', 'asking', 'stuck'].includes(s.phase) ? p.asked || (p.organizer || s.phase === 'stuck' ? s.options.length ? s.options : week(s) : []) : [], offered = times.filter(t => t.kind === 'free').map(t => ({ start: at(s.day0, t.day, t.from), end: at(s.day0, t.day, t.to) }));
   if (intent === 'times' && !(p.organizer && p.asked) && table.length && offered.length && !offered.some(o => table.some(w => o.start < w.end && o.end > w.start))) return suggest(s, p, [...(p.organizer ? [] : table.map(w => ({ kind: 'busy', ...toHours(s, w) }))), ...times]);
   if (intent === 'suggest' || (p.wants && times.some(t => t.kind === 'free'))) return suggest(s, p, times);
   if (p.organizer && s.decisions.some(d => d.type === 'cancel') && (intent === 'yes' || times.some(t => t.kind === 'free'))) { // changed their mind
@@ -725,6 +739,7 @@ function suggest(s, p, times) {
   if (lost) p.asked = null;
   tell(p, `I'll ask ${org.name} about ${moveLabel(s, w)}.${t ? ` It's still ${t} for now.` : p.asked ? ' Meanwhile, do any of the times I listed work?' : " I'll text you either way."}`);
   if (lost && t) for (const q of group(s)) if (q !== p && !q.organizer && goes(s, q, s.locked)) tell(q, `${p.name} can't make ${t} anymore but suggested ${timeText(s, w.start)}. I've asked ${org.name}, and I'll text you either way.`);
+  if (s.phase === 'stuck') drop(s, d => d.type === 'stuck'); // a way out, so this question goes first
   raise(s, 'move', [p.id], w);
 }
 // "Wed" for a 7pm meeting most likely means Wed around 7, as long as that suits the most people.
