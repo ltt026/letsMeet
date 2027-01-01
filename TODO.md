@@ -150,6 +150,10 @@ Today it's one Node process and one SQLite file, run from a laptop through a tem
 - [ ] Load test to find where one process stops being enough
 - [ ] Only then: a shared database like Postgres, a job queue, and more than one server. Today "one change at a time per plan" only works inside a single process
 
+## Design
+
+- [ ] UI refresh of the web pages (`web/public/`). Luke's collaborator is doing this one, so leave the look alone until then
+
 ## Limits and abuse
 
 Must be in place before real texting goes live, since every text and AI read costs money. Already in the demo: one AI read per question, 10 per meeting, 5 per plan, texts cut at 500 characters, one nudge per question, and STOP.
