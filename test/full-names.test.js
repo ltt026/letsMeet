@@ -6,7 +6,7 @@ import { openStore } from '../web/store.js';
 import { peopleIn } from '../core/parser.js';
 import { openings } from '../core/scheduler.js';
 process.env.TZ = 'UTC';
-const PLAN = 'hi 2hr 30 min pr debrief tmrw', SPLIT = ['2hr 30 min debrief tmrw with apurva, sistla, isaac and lee', 'luke'], BOTH = /Need: Apurva Sistla and Isaac Lee\n/;
+const PLAN = 'hi 2hr 30 min pr debrief tmrw', SPLIT = ['2hr 30 min debrief tmrw with priya, raman, daniel and lee', 'luke'], BOTH = /Need: Priya Raman and Daniel Lee\n/;
 function phone(ai = null) {
   let n = 0; const out = [], texter = { number: '+1', genuine: () => true, read: e => e, send: async (chat, text) => { out.push(text); } };
   const app = createApp({ store: openStore(), texter, ai: ai && (async prompt => ai(JSON.parse(/Their (?:text|message): (.*)$/s.exec(prompt)[1]))), now: () => Date.UTC(2027, 0, 1, 18), publicUrl: 'https://l.t' });
@@ -18,11 +18,11 @@ function phone(ai = null) {
   return say;
 }
 describe('Full names', () => {
-  test('two lowercase full names are two people', async () => assert.match(await phone()(PLAN, 'apurva sistla and isaac lee', 'luke'), BOTH));
+  test('two lowercase full names are two people', async () => assert.match(await phone()(PLAN, 'priya raman and daniel lee', 'luke'), BOTH));
   test('which words make one person', () => { for (const [t, want] of [['with maya chen and leo park tomorrow', ['Maya Chen', 'Leo Park']], ['with maya leo sam', ['Maya', 'Leo', 'Sam']], ['with maya leo and sam', ['Maya', 'Leo', 'Sam']], ['with maya leo', ['Maya', 'Leo']], ['with Maya Chen and leo', ['Maya Chen', 'Leo']]]) assert.deepEqual(peopleIn(t), want, t); });
-  test('a correction puts split names back together', async () => { for (const t of ['no, apurva sistla and isaac lee are two diff ppl', 'apurva sistla and isaac lee']) { const say = phone(); assert.match(await say(...SPLIT), /Need: Apurva, Sistla, Isaac and Lee/); assert.match(await say(t), BOTH, t); } });
-  test('taking two people off does not join them', async () => assert.doesNotMatch(await phone()(...SPLIT, "apurva sistla don't have to come"), /Apurva Sistla/));
-  test('the form is taken word for word', async () => { const r = await phone()(...SPLIT, 'What: PR debrief\nHow long: 2 hr 30 min\nNeed: Apurva Sistla, Isaac Lee\nIf they can: \nWhen: Sat Jan 2\nWhere: Fondy 302'); assert.match(r, BOTH); assert.match(r, /Where: Fondy 302/); });
+  test('a correction puts split names back together', async () => { for (const t of ['no, priya raman and daniel lee are two diff ppl', 'priya raman and daniel lee']) { const say = phone(); assert.match(await say(...SPLIT), /Need: Priya, Raman, Daniel and Lee/); assert.match(await say(t), BOTH, t); } });
+  test('taking two people off does not join them', async () => assert.doesNotMatch(await phone()(...SPLIT, "priya raman don't have to come"), /Priya Raman/));
+  test('the form is taken word for word', async () => { const r = await phone()(...SPLIT, 'What: PR debrief\nHow long: 2 hr 30 min\nNeed: Priya Raman, Daniel Lee\nIf they can: \nWhen: Sat Jan 2\nWhere: Fondy 302'); assert.match(r, BOTH); assert.match(r, /Where: Fondy 302/); });
   test('the form still takes first names and new people', async () => assert.match(await phone()('1 hr lunch tmrw with Maya Chen and Leo Park', 'luke', 'What: Lunch\nHow long: 1 hour\nNeed: Maya, Priya\nIf they can: Leo Park\nWhen: Sat Jan 2'), /Need: Maya Chen and Priya\nIf they can: Leo Park\n/));
 });
 describe('The rest of it', () => {

@@ -482,7 +482,7 @@ export function confirmPlan(s) { if (s.phase !== 'confirm') return; s.phase = 'o
 }
 // The organizer's texts while the plan is waiting for a yes. Nobody else knows about it yet.
 const OK_FINE = /^(?:(?:ok(?:ay)?|k|kk|sure|yes|yeah|yea|yep|alright|all right|fine|good|great|perfect|cool|whatever|works|ig|i guess|then|thats|its|with me|by me|for me|lol)[\s,.!]*)+$/; // "ok fine", "yeah thats fine ig"
-// "apurva sistla and isaac lee are two people", when the plan has Apurva and Sistla as separate guests: the first takes the full name, the second goes.
+// "priya raman and daniel lee are two people", when the plan has Priya and Raman as separate guests: the first takes the full name, the second goes.
 function joinNames(s, text) {
   if (!s.links || /\b(remove|drop|without|except|not|dont|doesnt|don'?t|doesn'?t|isn'?t|optional|if (he|she|they)|add)\b/i.test(text)) return false;
   const on = s.people.filter(p => p.invited && !p.organizer && !p.name.includes(' ')), at = w => on.find(p => p.name.toLowerCase() === w.toLowerCase());

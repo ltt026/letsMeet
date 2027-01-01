@@ -96,6 +96,16 @@ The demo merges any number of calendars per person, each with an on/off switch, 
 - [ ] Real texting, with consent and STOP handled by the provider too
 - [ ] Privacy policy
 
+## Text reminders
+
+Nudges for people who haven't answered are built. These are for after a time is set.
+
+- [ ] Text everyone who's coming a reminder before it starts, with the time and place. Decide when: the day before, an hour before, or both
+- [ ] Skip the day-before one when the plan was made that same day, and never text overnight
+- [ ] Let people turn reminders off without leaving the plan, and let the organizer pick when they go out
+- [ ] Move or drop the reminder when the time changes, the plan is cancelled or someone drops out
+- [ ] Take "running late" or "can't make it" as a reply, and tell the others
+
 ## Reading people
 
 - [x] AI reads the organizer's first text, and the plan is shown back before anyone is texted

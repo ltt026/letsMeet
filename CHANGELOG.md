@@ -2,6 +2,13 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: README brought up to date
+
+Why: it still said nobody outside the project had used it.
+
+- It now says what real phones have shown, what still isn't proven, and what comes next.
+- Names in the examples and tests from the PR debrief are made up now.
+
 ## 1 January 2027: lunch with Jo
 
 Why: a new lunch was sent four times while an old plan was still open and never understood, and the lunch itself ended for good when Jo said no and then yes.
@@ -17,9 +24,9 @@ Why: a new lunch was sent four times while an old plan was still open and never 
 
 ## 1 January 2027: full names, and the rest of the PR debrief
 
-Why: a real plan with Apurva Sistla and Isaac Lee turned into four people, and neither a correction nor the form could fix it.
+Why: a real plan with two full names turned into four people, and neither a correction nor the form could fix it.
 
-- "apurva sistla and isaac lee" is two people. When only one side has two words, like "maya leo and sam", it's still three.
+- "priya raman and daniel lee" is two people. When only one side has two words, like "maya leo and sam", it's still three.
 - Saying the full names again puts split ones back together, and the form is taken word for word.
 - "yes it's right" is a yes, with either kind of apostrophe.
 - A window like 2:15 to 6pm no longer loses its last 15 minutes. It can start at 2:15, and then on the half hours.

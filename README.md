@@ -4,7 +4,7 @@
 
 **Find a time to meet by text. No grid to paint, no one to chase.**
 
-![Status](https://img.shields.io/badge/status-ready_for_a_first_test-ffd02e?style=flat-square&labelColor=15130a)
+![Status](https://img.shields.io/badge/status-testing_with_friends-ffd02e?style=flat-square&labelColor=15130a)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-1c4fe0?style=flat-square&labelColor=15130a)
 
 <img src="docs/one-text.png" alt="Maya's phone, with one text listing the open times to keep or turn off" width="860">
@@ -23,13 +23,15 @@ The bot checks calendars, asks each person **once**, settles on a time and sends
 
 **Built, and passing its tests:** planning by text, by a shared web link, or with email updates, on any dates in the next year.
 
-**Not proven yet:** nobody outside the project has used it. Texting, email and the hosting file have only been tested against stand-ins, not the real services. It isn't online, so you run it on your own computer.
+**Being tried for real:** on 1 January 2027, friends started texting it from their own phones, through Linq's free plan and with AI reading on. Each round found bugs, and each fix has a test and a note in [CHANGELOG.md](CHANGELOG.md).
+
+**Not proven yet:** no real plan has made it all the way to a set time. Email and the hosting file have only been tested against stand-ins. It isn't online, so it runs on one laptop and stops when the laptop does.
 
 | Way in | State |
 |---|---|
 | [Simulated phones](demo) | Works. Good for showing someone the idea |
 | Web link | Works on your own computer |
-| Texts, through Linq | Built, needs trying with a real number ([guide](docs/TEST.md)) |
+| Texts, through Linq | Works with real phones, still being tested ([guide](docs/TEST.md)). On the free plan, 20 people at most, and each has to text the bot first |
 | Email updates | Built, needs trying with a real Gmail account |
 
 <div align="center"><img src="docs/web.png" alt="The web version on a phone: starting a plan, picking your name from the link, and the time once it's set" width="760"></div>
@@ -59,7 +61,9 @@ flowchart LR
 | **Silence** | One nudge, a heads-up to everyone waiting, then the organizer can lock it in |
 | **Drop-outs and late yeses** | Everyone hears about it, and the same calendar event is updated |
 | **People who shouldn't be there** | "wrong number", "count me out", STOP |
+| **Missing details** | Asks who it's with if you don't say, and takes "on friday" or "make it 2 hours" later |
 | **Changes** | Add or remove people, change the length, set a place, cancel |
+| **A second plan** | Text a new one while another is open, and it asks whether to switch or keep going. One at a time for now |
 | **Calendars** | Several per person, from Google, Apple or Outlook `.ics` files, each on or off |
 
 Every one of these is tested, along with [many stranger ones](EDGE_CASES.md).
@@ -96,12 +100,13 @@ The demo shows a running estimate of what those calls would cost on the API.
 
 ```bash
 npm start      # the web version, at http://localhost:3000
+npm run watch  # the same, and prints every text and AI call while you test
 npm run demo   # the simulated phones, at http://localhost:8123/demo/
 npm test       # runs every test
 npm run cases  # rebuilds EDGE_CASES.md
 ```
 
-It needs Node 22 and nothing else. The demo uses only the plain rules when run locally. The web version does too, unless you set `ANTHROPIC_API_KEY`.
+It needs Node 22 and nothing else. To use real texts, copy `.env.example` to `.env` and follow [docs/TEST.md](docs/TEST.md). The demo uses only the plain rules when run locally. The web version does too, unless you set `ANTHROPIC_API_KEY`.
 
 ## What's in here
 
@@ -125,10 +130,13 @@ It needs Node 22 and nothing else. The demo uses only the plain rules when run l
 - [x] Calendar import and updating invites
 - [x] Web version: one link for the group chat, answered from each person's phone
 - [x] Real texts and email updates, so nobody has to keep a page open
-- [ ] Tried by real people ([how to run a small free test](docs/TEST.md))
-- [ ] Online
-- [ ] Connects to Google and Apple calendars directly, instead of through files
+- [x] First real texts from real people ([how to run a small free test](docs/TEST.md))
+- [ ] A real plan that gets to a set time
+- [ ] Online, on a host that stays up, with backups and alerts
+- [ ] Asks people to connect their calendar, starting with Google, instead of waiting for a file
+- [ ] Texts people right away when given their numbers
+- [ ] A UI refresh
 
-Next up: 3 to 5 real plans with friends, before building anything else. The order and costs are in [docs/LAUNCH.md](docs/LAUNCH.md), what changed is in [CHANGELOG.md](CHANGELOG.md), the full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
+Next up: 3 to 5 real plans with friends, all the way to a set time. The order and costs are in [docs/LAUNCH.md](docs/LAUNCH.md), what changed is in [CHANGELOG.md](CHANGELOG.md), the full list is in [TODO.md](TODO.md), the storage plan is in [docs/DATA.md](docs/DATA.md), and setup for collaborators is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The people and calendars in the demo are made up.

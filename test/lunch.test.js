@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createApp } from '../web/app.js';
 import { openStore } from '../web/store.js';
 process.env.TZ = 'UTC';
-const DEBRIEF = ['2hr 30 min debrief tmrw with Apurva and Isaac', 'luke', 'yes', '2-8pm'], LUNCH = '1pm lunch tmrw with Jo';
+const DEBRIEF = ['2hr 30 min debrief tmrw with Priya and Daniel', 'luke', 'yes', '2-8pm'], LUNCH = '1pm lunch tmrw with Jo';
 // ai: answers by the newest text, or null to leave it to the rules.
 function phone(ai = null) {
   let n = 0; const out = [], texter = { number: '+1', genuine: () => true, read: e => e, send: async (_, text) => { out.push(text); } };
@@ -20,7 +20,7 @@ function phone(ai = null) {
 describe('A new plan while one is still open', () => {
   test('it asks which one, and "new" switches', async () => { const say = phone(); assert.match(await say(...DEBRIEF, LUNCH), /still open[\s\S]*Reply "new"/); assert.match(await say('new'), /Here's the plan:\nLunch, 1 hour\nWhen: Sat Jan 2 1pm-2pm\nNeed: Jo/); });
   test('without a name, "new" asks who', async () => { for (const t of ['lunch tmrw 1 hr 1pm', 'tmrw lunch 1-2pm', 'Sat Jan 2 1-2pm lunch']) { const say = phone(); assert.match(await say(...DEBRIEF, t), /Reply "new"/, t); assert.match(await say('new'), /^Who's it with/, t); assert.match(await say('jo'), /Lunch, 1 hour[\s\S]*Need: Jo/, t); } });
-  test('"keep" carries on', async () => { const say = phone(); assert.match(await say(...DEBRIEF, LUNCH, 'keep'), /carrying on with/); assert.match(await say('status'), /Waiting on Apurva and Isaac/); });
+  test('"keep" carries on', async () => { const say = phone(); assert.match(await say(...DEBRIEF, LUNCH, 'keep'), /carrying on with/); assert.match(await say('status'), /Waiting on Priya and Daniel/); });
   test('being busy or changing this plan is not a new one', async () => { for (const t of ['i have lunch tmrw 1-2pm', 'after lunch tmrw', 'make it 2 hours', "can't do lunch time tmrw", 'after 4 tmrw']) assert.doesNotMatch(await phone()(...DEBRIEF, t), /Reply "new"/, t); });
 });
 describe('Times and lengths', () => {
@@ -40,4 +40,4 @@ describe('Dropping out and coming back', () => {
   test('a guest on the page is not told how to plan', async () => { const say = phone(t => t === 'yo' ? { intent: 'chat', times: [] } : null); await say(LUNCH, 'luke', 'yes'); const jo = await say.page('Jo'); await say('cancel'); assert.doesNotMatch(await jo('yo'), /To plan something new/); });
   test('cancelling does not claim to have told people who never opened the link', async () => assert.doesNotMatch(await phone()(...DEBRIEF, 'cancel'), /I've told/));
 });
-test('"hi" in the middle of a plan says where it stands', async () => assert.match(await phone(t => t === 'hi' ? { intent: 'chat', times: [] } : null)(...DEBRIEF, 'hi'), /^Hi! Not set yet[\s\S]*Waiting on Apurva and Isaac/));
+test('"hi" in the middle of a plan says where it stands', async () => assert.match(await phone(t => t === 'hi' ? { intent: 'chat', times: [] } : null)(...DEBRIEF, 'hi'), /^Hi! Not set yet[\s\S]*Waiting on Priya and Daniel/));
