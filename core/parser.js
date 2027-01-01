@@ -448,16 +448,17 @@ export function checkPlan(raw, text, names, rules, old = null, base = CLASSIC) {
   const surprise = [...new Set([...(Array.isArray(raw.surprise) ? raw.surprise : []).map(real).filter(Boolean), ...(rules?.surprise ?? [])])];
   const guests = raw.guests.map(g => ({ name: real(g?.name), optional: g?.optional === true })).filter(g => g.name && !surprise.includes(g.name) && (all || said.includes(g.name) || old?.invited.includes(g.name)));
   const invited = [...new Set(guests.map(g => g.name))], mins = Number(raw.mins), short = (x, n) => String(x).replace(/\s+/g, ' ').trim().slice(0, n);
-  const stated = raw.mins != null && Number.isFinite(mins) && mins > 0, title = typeof raw.title === 'string' ? short(raw.title, 40) : '';
+  const heard = raw.mins != null && Number.isFinite(mins) && mins > 0, length = rules?.spans || rules?.stated && !heard ? rules.mins : heard ? Math.min(MAX_MINS, Math.max(10, Math.ceil(mins / 5) * 5)) : old?.mins ?? 60; // no length in a correction means keep the one they gave
+  const stated = heard || !!rules?.spans || !!rules?.stated || !!old?.stated, title = typeof raw.title === 'string' ? short(raw.title, 40) : '';
   // Dates the rules read are exact, so they win. The model fills in ones the rules don't know.
   const ours = rules?.frame ?? old?.frame ?? base, day0 = x => /^20\d\d-\d\d-\d\d$/.test(x ?? '') ? dayNumber(base.first, new Date(+x.slice(0, 4), x.slice(5, 7) - 1, +x.slice(8)).getTime()) : NaN;
   const theirs = base.first === null || rules?.named || !Array.isArray(raw.dates) ? [] : [...new Set(raw.dates.slice(0, 20).flatMap(r => { const a = Math.max(base.today, day0(r?.from)), b = day0(r?.to ?? r?.from); return a <= b && a <= base.today + MAX_AHEAD ? Array.from({ length: Math.min(b - a + 1, MAX_DAYS) }, (_, i) => a + i) : []; }))].sort((a, b) => a - b).filter((d, _, a) => d < a[0] + MAX_DAYS);
   const unchanged = old && theirs.length && theirs[0] === old.frame.days[0] && theirs.at(-1) === old.frame.days.at(-1), frame = theirs.length && !unchanged ? { ...base, days: theirs } : ours;
-  const hours = (Array.isArray(raw.times) ? raw.times : []).map(x => ({ day: x?.day, from: x?.from, to: Number(x?.to) > Number(x?.from) ? x.to : Number(x?.from) + (stated ? mins / 60 : 1) })); // "at 7" with no length
+  const hours = (Array.isArray(raw.times) ? raw.times : []).map(x => ({ day: x?.day, from: x?.from, to: Number(x?.to) > Number(x?.from) ? x.to : Number(x?.from) + length / 60 })); // "at 7" with no length
   const kept = old && frame === old.frame && JSON.stringify(byWeekday(old.limits, frame)) === JSON.stringify(hours.map(({ day, from, to }) => ({ day, from, to })));
   let limits = kept ? old.limits : checkTimes(hours.flatMap(x => frame.days.filter(d => (weekday(frame, d) + 6) % 7 === x.day).map(day => ({ kind: 'free', ...x, day }))), frame);
   if (frame.first !== null && frame.days.every(d => limits.some(l => l.day === d && l.from <= DAY_START && l.to >= DAY_END))) limits = [];
-  return { frame, named: theirs.length > 0 || !!rules?.named, capped: rules?.capped, clash: rules?.clash, title: title ? title[0].toUpperCase() + title.slice(1) : rules?.title ?? 'Meeting', mins: rules?.spans ? rules.mins : stated ? Math.min(MAX_MINS, Math.max(10, Math.ceil(mins / 5) * 5)) : 60, stated: stated || !!rules?.spans,
+  return { frame, named: theirs.length > 0 || !!rules?.named, capped: rules?.capped, clash: rules?.clash, title: title ? title[0].toUpperCase() + title.slice(1) : rules?.title ?? 'Meeting', mins: length, stated,
     invited, optional: invited.filter(n => guests.every(g => g.name !== n || g.optional)), unknown: (Array.isArray(raw.unknown) ? raw.unknown : []).filter(x => typeof x === 'string' && x.trim() && !real(x)).map(x => short(x, 30)).slice(0, 5),
     surprise, twins: rules?.twins ?? [], limits,
     place: typeof raw.place === 'string' && raw.place.trim() && clean(text + ' ' + (old?.place ?? '')).includes(clean(raw.place)) ? short(raw.place, 120) : old?.place ?? null, // only words the organizer used

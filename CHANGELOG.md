@@ -2,6 +2,16 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: second round with real people
+
+Why: a friend planning "4 hours of roblox" answered the name question with "on friday", and the day was lost.
+
+- A day, time, length or person sent instead of a name is added to the plan, and the bot asks for the name again. "Joyce, on friday" works too.
+- Changing the day or hours keeps the length when AI leaves it out. It used to go back to an hour.
+- A plan that could land on any of several days says "sometime Sat Jan 2 to Fri Jan 8", so it doesn't read like a week-long event.
+- After a plan is cancelled, a text that isn't about planning gets told how to start a new one instead of a thumbs up.
+- Look at `nameAndMore` in `web/app.js`, `checkPlan` in `core/parser.js`, and `test/second-round.test.js`.
+
 ## 1 January 2027: see texts as they happen
 
 Why: during a test there was no easy way to see what people sent and what the bot said back.
