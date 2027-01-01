@@ -1122,7 +1122,7 @@ priya: sorry i meant thurs 11
 alex: thats fine
 = locked Thu Jan 7 at 11am, 30 min, Alex Priya
 
-## k1
+## a cuisine, and lunch as an hour
 alex: yo me and sam and nina tryna get kbbq this weekend
 alex: alex
 alex: yea
@@ -1135,7 +1135,7 @@ sam: what time then
 alex: can we make it 2 hrs
 = locked Sat Jan 2 at 7pm, 120 min, Alex Sam Nina
 
-## k2
+## mornings and what is this for
 alex: project meeting with maya, leo, omar before friday, 1.5 hours
 alex: alex
 alex: yes
@@ -1151,7 +1151,7 @@ alex: the econ project
 maya: can someone bring a laptop
 = locked Wed Jan 6 at 10am, 90 min, Alex Maya Leo Omar
 
-## k3
+## ok 7:30 is not just ok
 alex: dinner tonight with leo and priya?
 alex: alex
 alex: yes
@@ -1164,7 +1164,7 @@ alex: ok 7:30
 leo: fine
 = locked Fri Jan 1 at 7:30pm, 60 min, Alex Leo Priya
 
-## k4
+## guest wants an hour later, told no
 alex: coffee w sam weds 3pm
 alex: alex
 alex: yes
@@ -1176,7 +1176,7 @@ sam: running late 5 min
 alex: np
 = locked Wed Jan 6 at 3pm, 60 min, Alex Sam
 
-## k5
+## anytime after 8 on one night
 alex: movie with maya leo friday night
 alex: alex
 alex: yes
@@ -1190,7 +1190,7 @@ alex: who's driving
 maya: me
 = stuck
 
-## k6
+## one person away, went without them
 alex: hike sunday morning w nina leo and maya
 alex: alex
 alex: perfect
@@ -1205,7 +1205,7 @@ alex: go without her
 nina: lets gooo
 = locked Sun Jan 3 at 10am, 60 min, Alex Nina Leo Maya
 
-## k7
+## guest texts cancel
 alex: lunch with omar next friday at noon
 alex: alex
 alex: yes
@@ -1216,7 +1216,7 @@ omar: i mean i cant go anymore
 alex: np lets do the week after
 = locked Fri Jan 8 at 12pm, 60 min, Alex Omar
 
-## k8
+## three hours, one leaves early
 alex: study with priya tmrw 2pm to 5pm
 alex: alex
 alex: 3 hours
@@ -1306,3 +1306,101 @@ nina: after 4
 omar: i work til 5
 sam: i can stay til 6 if needed
 = stuck
+
+## concert pregame
+alex: pregame at my place sat 6pm w maya leo nina
+alex: alex
+alex: yes
++maya
+maya: omw lol jk yes
++leo
+leo: can i come at 7 instead
+alex: nah 6
+leo: ok fine 6
++nina
+nina: yes im coming
+= asking
+
+## office hours
+alex: need 20 minutes with priya this week to go over the lab report
+alex: alex
+alex: ok
+alex: i'm in lab mon and wed 1-4 otherwise open
++priya
+priya: tuesday morning or friday after 2
+= organizer
+
+## family style
+alex: brunch sunday with maya, leo and sam around 11
+alex: alex
+alex: yes
++maya
+maya: 11 is a bit early can we do 12?
+alex: yes
++leo
+leo: fine with me
++sam
+sam: either
+= asking
+
+## rain check
+alex: picnic w nina sat 2-4
+alex: alex
+alex: yes
+alex: yes
++nina
+nina: yay yes
+nina: its supposed to rain sat :/
+nina: sunday?
+alex: yes
+nina: same time
+= locked Sun Jan 3 at 2pm, 60 min, Alex Nina
+
+## split schedules
+alex: 1 hr check in w sam leo mon tues or wed
+alex: alex
+alex: yes
+alex: mornings before 11
++sam
+sam: monday at 9 or wednesday at 10
++leo
+leo: not monday
+= locked Wed Jan 6 at 10am, 60 min, Alex Sam Leo
+
+## ambiguous later
+alex: dinner w maya tmrw
+alex: alex
+alex: yes
+alex: 6 or 7
++maya
+maya: later the better
+maya: 7
+maya: can omar come too
+alex: sure
+alex: add omar
++omar
+omar: whats this
+omar: ok cool im in
+= locked Sat Jan 2 at 7pm, 60 min, Alex Maya Omar
+
+## guest first says no to all
+alex: call with leo thurs or fri 2-5pm, 30 min
+alex: alex
+alex: yes
+alex: both work
++leo
+leo: neither works for me
+alex: how about monday afternoon
+leo: monday 3 works
+= locked Mon Jan 4 at 3pm, 30 min, Alex Leo
+
+## numbers
+alex: meeting with priya and sam on 1/6 or 1/7 from 3 to 5
+alex: alex
+alex: yes
+alex: yes
++priya
+priya: the 6th
++sam
+sam: 1/6 at 4
+= locked Wed Jan 6 at 4pm, 60 min, Alex Priya Sam
