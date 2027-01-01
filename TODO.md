@@ -65,7 +65,12 @@ Read as much as possible from the first text, then ask only for what's missing, 
 
 - [ ] Accounts and a database
 - [x] Measured storing messages separately: not worth it. A 30-person plan is 62 KB and loads in under a millisecond
-- [ ] Connect Google and Apple calendars once, before the first plan, storing only busy times
+- [ ] **Ask people to connect their calendar**, instead of waiting for them to find the .ics upload on the plan's page. Connect once, and store only busy times
+  - [ ] Google first, asking only for `calendar.freebusy`. Needs a Google Cloud project, and 100 people at most until Google reviews it ([docs/LAUNCH.md](docs/LAUNCH.md))
+  - [ ] By text: send a private link when the bot asks for times, and when someone says "connect my calendar"
+  - [ ] On the web page: a button next to the times, not hidden under "Calendar and other options"
+  - [ ] Check again before locking a time in, in case something was added since. Needs saved, encrypted access
+  - [ ] Apple, which has no free/busy permission like Google's, so work out how first
 - [ ] Keep the numbered list for anyone who hasn't connected
 
 ### People with several calendars
@@ -129,6 +134,25 @@ How it should be stored is in [docs/DATA.md](docs/DATA.md).
 - [ ] WhatsApp, for friends outside the US
 - [ ] Instagram and Messenger, if people ask
 - [ ] Work out how a bot in a group chat should behave: listen only when mentioned, and ask people privately
+
+## Backend for a real launch
+
+Today it's one Node process and one SQLite file, run from a laptop through a temporary tunnel. Enough for a test with friends, and not for the public. In order:
+
+- [ ] Put it on an always-on host with a disk and a fixed web address, so closing a laptop doesn't stop it
+- [ ] Require `APP_SECRET` there, and keep keys in the host's secret settings
+- [ ] Automatic database backups, and one practice restore
+- [ ] Error alerts, uptime checks and logs, without message contents
+- [ ] Run the tests on every pull request, then deploy from main, with a way to roll back
+- [ ] Numbered database changes, so an update never breaks saved plans
+- [ ] Accounts by verified phone number, so calendars, contacts and limits follow the person instead of one plan (tables in [docs/DATA.md](docs/DATA.md))
+- [ ] Save incoming texts before answering "ok" to the provider, and remember which were handled. Today a crash loses them, and the list of repeats is only in memory
+- [ ] Load test to find where one process stops being enough
+- [ ] Only then: a shared database like Postgres, a job queue, and more than one server. Today "one change at a time per plan" only works inside a single process
+
+## Design
+
+- [ ] UI refresh of the web pages (`web/public/`). Luke's collaborator is doing this one, so leave the look alone until then
 
 ## Limits and abuse
 

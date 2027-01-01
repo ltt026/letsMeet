@@ -210,14 +210,25 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     if (planned) return inTurn(c.plan, async () => {
       const p = load(c.plan), q = bot.person(p.s, c.person);
       if (!stop && store.used(day, `texts ${p.id}`) >= max.textsPerPlan) return; store.count(day, `texts ${p.id}`);
+      const keep = draft => { store.putChat(chat, c.plan, c.person, c.seen, draft, now()); if (c.due !== null) store.chatDue(c.due, c.tries, chat); }; // news they haven't had yet still goes out
       // Once a plan is over, anyone who was in it can start their own.
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && startsPlan(text, q.organizer)) return begin(chat, phone, text, q.name, p.tz);
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop) {
-        const keep = draft => { store.putChat(chat, c.plan, c.person, c.seen, draft, now()); if (c.due !== null) store.chatDue(c.due, c.tries, chat); }; // news they haven't had yet still goes out
         if (c.draft && now() - c.touched < HOUR) { const r = withWho(c.draft, text); if (r.draft) return begin(chat, phone, r.draft, q.name, p.tz); if (r.drop) keep(null); return line(chat, r.say); }
         if (isPlan(text, q.organizer)) { keep(text.slice(0, 500)); return line(chat, WHO); }
       }
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop && looksLikeKickoff(text, peopleIn(text))) return line(chat, 'Want to plan something new? Say it like "1 hr dinner saturday with Leo".'); // the engine would take it for a new plan and reuse the old one
+      if (q.organizer && !stop && !['start', 'confirm', 'cancelled', 'done'].includes(p.s.phase)) {
+        const fresh = c.draft && now() - c.touched < HOUR ? c.draft : null, name = p.s.title.toLowerCase(), bare = text.toLowerCase().replace(/[^a-z' ]/g, '').trim();
+        if (c.draft) keep(null);
+        if (fresh && /^(new|new one|start new|start the new one|yes|yeah|yep|yes please|drop it|switch|sure|ok|okay)$/.test(bare)) {
+          await hear(p, c.person, 'cancel', msgId, `phone ${phone}`); save(p);
+          if (peopleIn(fresh).length) return begin(chat, phone, fresh, q.name, p.tz);
+          keep(fresh); return line(chat, WHO);
+        }
+        if (fresh && /^(keep|keep it|no|nah|nope|old|old one|carry on|never ?mind|nvm)$/.test(bare)) return line(chat, `OK, carrying on with the ${name}.`);
+        if (isAnother(text, p.s)) { keep(text.slice(0, 500)); return line(chat, `The ${name} is still open, and I can only do one at a time. Reply "new" to cancel it and plan this instead, or "keep" to carry on with the ${name}.`); }
+      }
       await hear(p, c.person, text, msgId, `phone ${phone}`); save(p);
     });
     // Someone new. The first text is the plan, the second is their name.
@@ -238,6 +249,14 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
   // "2 hr debrief tmrw" is a plan that's only missing who it's with. Guests mostly chat once a plan is over, so they need both a length and a day.
   const WHO = 'Who\'s it with? Just their names is fine, like "Maya and Leo".';
   const isPlan = (text, organizer) => { const t = text.toLowerCase(), long = minutesIn(t) !== null, when = DETAIL.test(text), kind = KIND.test(t); return !TALK.test(text) && !/\b(late|early|ago|omw|on my way)\b/.test(t) && (organizer ? long && (when || kind) || kind && when : long && when); };
+  // A different plan, sent while one is still open. "I have lunch tmrw 1-2pm" is when they're busy, and "make it 2 hours" is about this one.
+  const isAnother = (text, s) => {
+    const t = text.toLowerCase().replace(/’/g, "'"), kind = KIND.exec(t)?.[0], who = peopleIn(text), on = new Set(s.people.map(p => p.name.toLowerCase().split(' ')[0]));
+    if (/\b(i|i'm|im|i've|ive|i'll|my|have|got|busy|can't|cant|free|works?|make it|instead|change|move|shorter|longer|remove|add|invite|late)\b|\b(after|before|til|until|around|during) (the |a )?[a-z]*(lunch|dinner|breakfast|brunch|meeting|class|practice|game|coffee)\b|(lunch|dinner) ?time/.test(t)) return false;
+    const other = who.some(n => !on.has(n.toLowerCase().split(' ')[0]));
+    if (kind && s.title.toLowerCase().includes(kind) && !other) return false; // "dinner tmrw at 7" about this dinner
+    return who.length ? (!!kind || minutesIn(t) !== null) && (other || DETAIL.test(text)) : isPlan(text, true);
+  };
   // The answer to WHO: { draft } with them added, or { say } to ask again, and { drop } if they gave up on it.
   const withWho = (draft, text) => {
     const t = text.trim(), bare = t.toLowerCase().replace(/[^a-z' ]/g, '').trim();
@@ -269,6 +288,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
   async function begin(chat, phone, text, name, tz) {
     const day = today(); if (store.used(day, `plans ${from(phone)}`) >= 10 || store.used(day, 'plans') >= max.plansAll) return line(chat, "That's a lot of plans for one day. Try again tomorrow.");
     store.count(day, `plans ${from(phone)}`); store.count(day, 'plans');
+    const old = store.chat(chat)?.plan, was = old && store.plan(old); if (was?.s.alone) { was.s.alone = null; save(was, false); } // they've moved on, so it can't come back
     const p = await create(name, tz, text, `phone ${phone}`); store.putChat(chat, p.id, 'g0', 0, null, now()); save(p);
   }
   async function writeText(c) {

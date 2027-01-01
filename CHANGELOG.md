@@ -2,6 +2,19 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: lunch with Jo
+
+Why: a new lunch was sent four times while an old plan was still open and never understood, and the lunch itself ended for good when Jo said no and then yes.
+
+- A different plan sent while one is open gets a question: "new" cancels the old one and starts it, "keep" carries on.
+- "2hr" stretches a plan that starts at 1pm to 1-3pm. A length that didn't fit is remembered and used when the hours change.
+- One exact time isn't asked about again after "yes" to the plan.
+- "That works but I can also do before and later" opens up the whole day.
+- If the only guest drops out and then can come after all, the plan comes back, unless the organizer has moved on or cancelled it.
+- A stretch too short for the plan says so, "hi" in the middle of a plan says where it stands, and cancelling doesn't claim to have told people who never opened the link.
+- "1 hr 1pm" was read as 1 hour 1 minute, and "1pm lunch" was titled "Pm lunch".
+- Look at `isAnother` in `web/app.js`, `startPlan`, `confirmPlan` and `handle` in `core/engine.js`, and `test/lunch.test.js`.
+
 ## 1 January 2027: full names, and the rest of the PR debrief
 
 Why: a real plan with Apurva Sistla and Isaac Lee turned into four people, and neither a correction nor the form could fix it.
