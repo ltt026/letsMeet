@@ -25,6 +25,8 @@ The bot checks calendars, asks each person **once**, settles on a time and sends
 
 **Being tried for real:** on 1 January 2027, friends started texting it from their own phones, through Linq's free plan and with AI reading on. Each round found bugs, and each fix has a test and a note in [CHANGELOG.md](CHANGELOG.md).
 
+**Tried hard with made-up chats:** the same day, about 100 pretend group chats and thousands of random ones went through the bot, from the first text on. That turned up over 100 more bugs, now fixed, and the [chats](test/group-chats.txt) run with every test. They ran without real AI, so they show the rules hold up, not that the AI reads people right. New chats were still turning up a bug or two at the end, so expect more.
+
 **Not proven yet:** no real plan has made it all the way to a set time. Email and the hosting file have only been tested against stand-ins. It isn't online, so it runs on one laptop and stops when the laptop does.
 
 | Way in | State |
@@ -56,10 +58,13 @@ flowchart LR
 
 | | |
 |---|---|
-| **Any dates** | "tomorrow night", "this weekend", "feb 2-20 after 6", "fridays in march" |
-| **Natural replies** | "nah but after 8 is fine", "all but 2", "yes but i have to leave by 9" |
+| **Any dates** | "tomorrow night", "this weekend", "feb 2-20 after 6", "tues 5-8, weds 6-9" |
+| **Sensible hours** | Dinner means evening and lunch means midday, unless you say otherwise. Only 9am to 10pm for now, and it says so if you ask for anything else |
+| **Natural replies** | "nah but after 8 is fine", "all but 2", "ill be 15 late but yes" |
+| **Other ideas** | "could we do 12 instead" goes to the organizer, who decides |
+| **Questions** | "is this still happening" gets the plan. "can i bring a friend" is passed to the organizer |
 | **Silence** | One nudge, a heads-up to everyone waiting, then the organizer can lock it in |
-| **Drop-outs and late yeses** | Everyone hears about it, and the same calendar event is updated |
+| **Drop-outs and late yeses** | Everyone hears about it, the organizer picks whether to keep or move the time, and the same calendar event is updated |
 | **People who shouldn't be there** | "wrong number", "count me out", STOP |
 | **Missing details** | Asks who it's with if you don't say, and takes "on friday" or "make it 2 hours" later |
 | **Changes** | Add or remove people, change the length, set a place, cancel |
@@ -102,7 +107,7 @@ The demo shows a running estimate of what those calls would cost on the API.
 npm start      # the web version, at http://localhost:3000
 npm run watch  # the same, and prints every text and AI call while you test
 npm run demo   # the simulated phones, at http://localhost:8123/demo/
-npm test       # runs every test
+npm test       # runs every test, including the made-up group chats
 npm run cases  # rebuilds EDGE_CASES.md
 ```
 
@@ -123,6 +128,7 @@ It needs Node 22 and nothing else. To use real texts, copy `.env.example` to `.e
 | `core/cost.js` | Estimates API cost. |
 | `demo/` | The simulated phones. |
 | `web/` | The real web version: `app.js` answers requests, `store.js` is the database, `ai.js` is the only place that calls AI, `text.js` sends and receives texts, and `mail.js` sends email. |
+| `test/` | The tests. `group-chats.txt` holds whole chats and how each should end, and `group.js` explains how to write one. |
 
 ## Where it stands
 
@@ -131,6 +137,7 @@ It needs Node 22 and nothing else. To use real texts, copy `.env.example` to `.e
 - [x] Web version: one link for the group chat, answered from each person's phone
 - [x] Real texts and email updates, so nobody has to keep a page open
 - [x] First real texts from real people ([how to run a small free test](docs/TEST.md))
+- [x] About 100 made-up group chats, kept as tests
 - [ ] A real plan that gets to a set time
 - [ ] Online, on a host that stays up, with backups and alerts
 - [ ] Asks people to connect their calendar, starting with Google, instead of waiting for a file

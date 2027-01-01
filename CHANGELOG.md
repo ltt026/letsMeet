@@ -2,6 +2,15 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: README after the bug hunt
+
+Why: it was written before the bug hunt landed.
+
+- It covers the made-up group chats, what they don't prove, and what the bot handles now, including its 9am to 10pm limit.
+- The download links in `CONTRIBUTING.md` and `docs/TEST.md` use the new GitHub username.
+- The license names tjiongluke.
+- Only words changed, so no tests were run again.
+
 ## 1 January 2027: a bug hunt with whole group chats
 
 Why: every real chat so far has broken something, so this ran about 100 made-up ones from the first text to a set time, plus thousands of random ones, and fixed what broke. Over 100 bugs, by a rough count.
