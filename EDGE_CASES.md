@@ -1,6 +1,6 @@
 # Edge cases
 
-365 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
+369 situations that could come up in production, each with a test in `test/`. All passing. Regenerate with `npm run cases`.
 
 ## How people type
 
@@ -407,6 +407,13 @@
 - [x] if texting is down it tries again, and nothing is lost or doubled
 - [x] one phone can only send so many a day
 - [x] off unless it is fully set up
+
+## Watching texts during a test
+
+- [x] shows both directions, and only the end of the number
+- [x] a text that fails says so and still fails
+- [x] texting off stays off
+- [x] AI calls show the time and the answer, and failures still fail
 
 ## A plan by link
 

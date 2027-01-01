@@ -2,6 +2,32 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: a bug hunt with whole group chats
+
+Why: every real chat so far has broken something, so this ran about 100 made-up ones from the first text to a set time, plus thousands of random ones, and fixed what broke. Over 100 bugs, by a rough count.
+
+The worst ones, where it quietly got the plan wrong:
+
+- "ok 7:30" was taken as "ok", and 8pm got locked in.
+- If the only guest dropped out and the organizer texted a new time, the plan was cancelled. Now the guest is asked about the new time.
+- "ill be 15 late but yes" counted as can't come, and "i work until 6:30" as free until 6:30.
+- "30 minute call" was an hour, "mon-thurs" was a guest called Mon-thurs, and "mornings only" a guest called Mornings.
+- "anytime after 8" about Friday opened up every day of the week.
+- "tues 5-8, weds 6-9" used the overlap for both days. Each day keeps its own hours now.
+
+What else changed:
+
+- Dinner, lunch, brunch and breakfast get sensible hours when none are given, and keep them when the day moves.
+- A guest's own idea ("could we do 12 instead") goes to the organizer, even if they'd only offered 11.
+- "Is this still happening", "huh" and "whats the plan" get the plan instead of a thumbs up.
+- Guests' questions are passed to the organizer, and "main st lanes" after "where is it" becomes the place.
+- Every yes or no from the organizer gets an answer back.
+- It says so when a time is outside 9am to 10pm, when one text holds two plans, and when a phone joins a second plan.
+
+Not tested: real AI. There was no key here, so every chat ran with AI off or with made-up AI answers. Nothing here was tried on real phones either.
+
+Look at `test/group-chats.txt` (the chats, and how each should end), `test/group.js` (runs them), `test/group-random.js` (makes random ones), and `core/parser.js` and `core/engine.js` for the fixes.
+
 ## 1 January 2027: README brought up to date
 
 Why: it still said nobody outside the project had used it.

@@ -29,7 +29,7 @@ describe('Booked at the wrong time', () => {
     send(s, 'sam', '1'); send(s, 'sam', '2'); assert.equal(can(s, 'sam', 3, 18), 'no', 'Sam is at work Thursday but was put down as free: ' + last(s, 'sam')); assert.equal(can(s, 'sam', 4, 18), 'yes');
   });
   test('locks at a time the silent guest is busy, though an equally good time is open for them', () => {
-    const s = go('1 hr meeting fri with Leo, and Maya if she can'); yes(s, 'alex', 'leo'); assert.match(last(s, 'maya'), /1\. Fri 3pm to 5pm$/);
+    const s = go('1 hr meeting fri with Leo, and Maya if she can'); yes(s, 'alex', 'leo'); assert.match(last(s, 'maya'), /\nFri 3pm to 5pm$/);
     send(s, 'alex', 'lock it in'); assert.equal(label(s.locked ?? 0), 'Fri 3pm', 'Maya got: ' + last(s, 'maya'));
   });
   test('organizer agrees to "Thu 7pm, without Leo" after Thursday has gone, and it locks Friday unasked', () => {

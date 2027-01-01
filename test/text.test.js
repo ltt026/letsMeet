@@ -23,7 +23,7 @@ describe('The whole thing by text', () => {
   test('from the first text to everyone hearing the time', async () => {
     const w = phones(); await w.text('alex', '1 hr dinner tomorrow after 6 with Maya and Leo'); assert.match(w.last('alex'), /What name/); await w.text('alex', "I'm alex"); assert.match(w.last('alex'), /Here's the plan:[\s\S]*When: Thu Dec 31 after 6pm[\s\S]*Need: Maya and Leo/);
     await w.text('alex', 'looks right'); await w.text('alex', 'after 7 works'); assert.match(w.got('alex').join('\n'), /Send this to the group chat/);
-    for (const n of ['maya', 'leo']) { const { code } = await w.open(n); await w.text(n, code); assert.match(w.last(n), /Alex's setting up a dinner[\s\S]*1\. Thu Dec 31, 7pm to 10pm/); }
+    for (const n of ['maya', 'leo']) { const { code } = await w.open(n); await w.text(n, code); assert.match(w.last(n), /Alex's setting up a dinner[\s\S]*\nThu Dec 31, 7pm to 10pm/); }
     await w.text('maya', 'nah but after 8 is fine'); await w.text('leo', 'yep works'); for (const n of ['alex', 'maya', 'leo']) assert.match(w.last(n), /Locked in: Thu Dec 31 at 8pm/, n);
     assert.match(w.last('maya'), /Add it to your calendar: https:\/\/lm\.test\/p\//); assert.equal(w.got('alex').filter(t => /Send this to the group/.test(t)).length, 1);
   });
