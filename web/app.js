@@ -212,7 +212,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
       if (!stop && store.used(day, `texts ${p.id}`) >= max.textsPerPlan) return; store.count(day, `texts ${p.id}`);
       // Once a plan is over, anyone who was in it can start their own.
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && startsPlan(text, q.organizer)) return begin(chat, phone, text, q.name, p.tz);
-      if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop && looksLikeKickoff(text, peopleIn(text))) return line(chat, '👍'); // talk about the last plan, which the engine would take for a new one
+      if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop && looksLikeKickoff(text, peopleIn(text))) return line(chat, 'Want to plan something new? Say it like "1 hr dinner saturday with Leo".'); // the engine would take it for a new plan and reuse the old one
       await hear(p, c.person, text, msgId, `phone ${phone}`); save(p);
     });
     // Someone new. The first text is the plan, the second is their name.
@@ -221,13 +221,17 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     const name = cleanName(text.replace(/^\s*(hi|hey)?[,!]?\s*(i'?m|my name is|it'?s|call me|just)\s+/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
     return begin(chat, phone, c.draft, name[0].toUpperCase() + name.slice(1), zone);
   }
-  // After a plan is over: is this the next one, or talk about the last one? Only the part that names people can rule it out, so
-  // "that was fun, 1 hr lunch saturday with Maya" is a plan and "dinner saturday with Maya was fun" isn't. A guest has to give a length or a time.
-  const TALK = /\b(had|have|having|was|were|went|going|loved|enjoyed|thanks|thank|thx|cant wait|can't wait|yesterday|last \w+)\b/i;
+  // After a plan is over: is this the next one, or talk about the last one? Asking for something settles it. Otherwise only the part that
+  // names people can rule it out, so "that was fun, 1 hr lunch saturday with Maya" is a plan. When in doubt it's a plan, because the sender
+  // checks it before anyone else hears. Guests need a little more, since most of what they say afterwards is just chat.
+  const ASKS = /\b(can|could|shall|should) (we|you|u|i)\b|\blet'?s\b|\b(have|need|want|like) to\b|\bset (it |this )?up\b|\bplan(ning)? (a|an|to)\b/i;
+  const TALK = /\b(had|was|were|went|loved|enjoyed|(thanks|thank you|thx|ty) for|can'?t wait|see (you|u|ya)|yesterday|last (night|time|week))\b|\bnow\W*$/i;
   const AHEAD = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(today|tonight|tomorrow|tmrw|tmr|weekend|next|this (week|month)|noon|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d)\b|\b\d{1,2}(:\d\d)? ?(am|pm)\b|\b(at|after|before) \d|\b\d{1,2}\/\d{1,2}\b/i;
   const startsPlan = (text, organizer) => {
     const who = peopleIn(text), part = text.split(/[,;!?\n]|\.(?!\d)/).find(x => peopleIn(x).length) ?? text;
-    return who.length > 0 && !TALK.test(part) && (AHEAD.test(text) || minutesIn(text.toLowerCase()) !== null || organizer && looksLikeKickoff(text, who));
+    if (!who.length || TALK.test(part) && !ASKS.test(part)) return false;
+    const ahead = AHEAD.test(text), kind = looksLikeKickoff(text, who); // kind: it has a length, or a word like "dinner"
+    return ASKS.test(text) || minutesIn(text.toLowerCase()) !== null || (organizer ? ahead || kind : ahead && (kind || /\d ?(am|pm)\b|\bat \d/i.test(text)));
   };
   async function begin(chat, phone, text, name, tz) {
     const day = today(); if (store.used(day, `plans ${from(phone)}`) >= 10 || store.used(day, 'plans') >= max.plansAll) return line(chat, "That's a lot of plans for one day. Try again tomorrow.");
