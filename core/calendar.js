@@ -71,7 +71,7 @@ export function busyFromICS(text, from, to) {
     };
     if (!x.rule || x.moved != null) { add(wall); continue; }
     const { FREQ, INTERVAL = 1, COUNT, UNTIL, BYDAY, WKST = 'MO' } = x.rule;
-    if (FREQ !== 'WEEKLY' && FREQ !== 'DAILY') { add(wall); unread++; continue; }
+    if (FREQ !== 'WEEKLY' && FREQ !== 'DAILY') { add(wall); const end = UNTIL && when(UNTIL, {}, tz); if (wall < to && !(end && end.wall + DAY < from)) unread++; continue; }
     const u = UNTIL && when(UNTIL, {}, tz), until = u ? toUTC(u.wall + (u.allDay ? DAY - 1 : 0), u.tz) : Infinity, stop = Math.min(to, until) + 2 * DAY;
     const wd = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], days = BYDAY ? BYDAY.split(',').map(d => wd.indexOf(d.slice(-2))) : null;
     const weekOf = wall - (new Date(wall).getUTCDay() - wd.indexOf(WKST) + 7) % 7 * DAY; // every other week depends on which day a week starts
@@ -85,6 +85,13 @@ export function busyFromICS(text, from, to) {
     }
   }
   return { busy: out.sort((a, b) => a.start - b.start), unread, strange: [...strange], title };
+}
+
+// Overlapping and back-to-back times as single stretches, which is all a busy calendar needs to send.
+export function joined(events) {
+  const out = [];
+  for (const { start, end } of [...events].sort((a, b) => a.start - b.start)) if (out.length && start <= out.at(-1).end) out.at(-1).end = Math.max(out.at(-1).end, end); else out.push({ start, end });
+  return out;
 }
 
 // Most people have several calendars (school, work, family). Busy on any one that counts means busy.

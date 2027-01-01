@@ -1,15 +1,16 @@
 // Real texts, through Linq (iMessage, falling back to RCS or SMS). The rest of the app only sees send() and read(), so another
 // company can be swapped in here. Without LINQ_API_KEY, LINQ_NUMBER and LINQ_WEBHOOK_SECRET it returns null and texting is off.
 // Docs: https://docs.linqapp.com/channel/imessage/guides/webhooks
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
 export function makeTexter({ key = process.env.LINQ_API_KEY, number = process.env.LINQ_NUMBER, secret = process.env.LINQ_WEBHOOK_SECRET, fetch: send = fetch, base = 'https://api.linqapp.com/api/partner/v3', timeout = 10000 } = {}) {
   if (!key || !number || !secret) return null;
   const sign = Buffer.from(secret.trim().replace(/^whsec_/, ''), 'base64');
   return {
     number: number.replace(/[^\d+]/g, ''),
-    async send(chat, text) {
-      const res = await send(`${base}/chats/${encodeURIComponent(chat)}/messages`, { method: 'POST', signal: AbortSignal.timeout(timeout), headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ parts: [{ type: 'text', value: text }] }) });
+    // once: the same for every try of one message, so a retry after a lost answer isn't delivered twice.
+    async send(chat, text, once = randomUUID()) {
+      const res = await send(`${base}/chats/${encodeURIComponent(chat)}/messages`, { method: 'POST', signal: AbortSignal.timeout(timeout), headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json', 'idempotency-key': once }, body: JSON.stringify({ message: { parts: [{ type: 'text', value: text }] } }) });
       if (!res.ok) throw Object.assign(new Error(`texting said ${res.status}`), { status: res.status });
     },
     // Is this webhook really from them? raw has to be the exact body that arrived.

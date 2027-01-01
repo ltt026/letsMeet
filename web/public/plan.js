@@ -1,5 +1,5 @@
 // One person's view of a plan. The server decides everything; this draws it and sends what they tap or type.
-import { busyFromICS } from '/core/calendar.js';
+import { busyFromICS, joined } from '/core/calendar.js';
 const $ = id => document.getElementById(id), base = location.pathname;
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const button = (text, fn, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
@@ -17,7 +17,7 @@ async function load(force) {
   const r = await fetch(`${base}/state${v && !force ? `?v=${v.version}` : ''}`);
   if (r.status === 204) return false;
   const b = await r.json(); if (!r.ok) { v = null; note(b.error); throw new Refused(r.status, b.error); }
-  if (busy && !force) return false;
+  if (busy && !force || v && b.version < v.version) return false; // asked before their last answer, arrived after it
   if (b.guest) { v = null; drawJoin(b); } else { v = b; draw(); }
   return true;
 }
@@ -99,11 +99,11 @@ $('send').onclick = async () => {
   catch (e) { if (e.name !== 'AbortError') $('shared').textContent = url; }
 };
 $('ics').onchange = async () => {
-  const out = [], bad = [];
-  for (const f of $('ics').files) try { out.push(...busyFromICS(await f.text(), ...v.covers).busy.map(e => [e.start, e.end])); } catch { bad.push(f.name); }
+  const out = [], bad = []; let skipped = 0;
+  for (const f of $('ics').files) try { const r = busyFromICS(await f.text(), ...v.covers); for (const e of r.busy) out.push(e); skipped += r.unread; } catch { bad.push(f.name); }
   $('ics').value = '';
   $('icsNote').textContent = bad.length ? `Couldn't read ${bad.join(', ')}. It needs to be an .ics calendar file.` : '';
-  if (out.length || !bad.length) if (await act('calendar', { busy: out })) $('icsNote').textContent += ` Added ${out.length} busy ${out.length === 1 ? 'time' : 'times'} in the next couple of months.`;
+  if (out.length || !bad.length) if (await act('calendar', { busy: joined(out).map(e => [e.start, e.end]) })) $('icsNote').textContent += ` Added ${out.length} busy ${out.length === 1 ? 'time' : 'times'} in the next couple of months.${skipped ? ` I can't read monthly or yearly repeats yet, so check those yourself (${skipped} skipped).` : ''}`;
 };
 $('device').onclick = async () => { try { const { token } = await post('link'), url = `${location.origin}${base}#${token}`; try { await navigator.clipboard.writeText(url); $('moreNote').textContent = 'Copied. Anyone with this link can answer as you, so keep it to yourself.'; } catch { $('moreNote').textContent = url; } } catch (e) { $('moreNote').textContent = e.message; } };
 $('drop').onclick = async () => { const b = $('drop'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Tap again to delete it for good'; return; } try { await post('delete'); clearTimeout(timer); note('Deleted.'); } catch (e) { $('moreNote').textContent = e.message; } };

@@ -2,6 +2,36 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: bugs found before the first real test
+
+Why: texting, AI and email had only been tried against stand-ins, so the code was checked against what the real services document, and every path was read and run through 800 made-up conversations.
+
+**Would have broken the first test**
+- Linq would have refused every text. It wants the message inside `message`, and the stand-in in the tests had the same mistake.
+- Claude Haiku 5.5 thinks before it answers, and that counted towards a 600-token cap, so answers could be cut off and the plain rules used without anyone knowing. Effort is now low, there's room for the answer, and a failure is logged.
+
+**Fixed**
+- "I can join sunday" was taken for a join code, so the answer was lost.
+- If the text with the group link failed, the link was never sent again.
+- Two quick texts from someone new started two plans.
+- A locked plan with an unanswered question never ended, so the organizer couldn't start another by text.
+- A guest couldn't start their own plan by text after the first one was over. And "had so much fun with Maya" from the organizer started a new plan.
+- STOP was ignored from someone over a daily limit.
+- A failed text could make someone who had just joined another plan miss its first question, and someone the organizer had reset could still get a queued text.
+- One failed email could be lost for good after someone's second email. "Stop emails" now also works on one about to go out.
+- Long email subjects with an accent or emoji were cut off at 40 characters.
+- An organizer with no open times who added a corrected calendar wasn't offered new ones.
+- "with Alex was so fun" no longer finds someone called Was.
+- The page could briefly go back to an older version after an answer. It now says when a calendar has monthly or yearly repeats it can't read, and that a new upload replaces the last.
+
+**Faster**
+- Up to 10 texts and 5 emails go out at once, so one slow answer doesn't hold up every plan.
+- Pages that haven't changed aren't downloaded again.
+- Calendars are merged on the phone before they're sent, so big ones aren't refused.
+- Everything else was fast enough to leave alone: with 30 people over two months, nearly every request took under 20 ms.
+
+**Not tested yet**: still no real Linq, Claude or Gmail account. The accuracy numbers in the README were measured before this AI setting.
+
 ## 31 December 2026: everything is on `main`
 
 - `main` now has the web version, any dates, texting and email. Before this it only had the first demo.
