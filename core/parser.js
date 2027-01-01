@@ -322,16 +322,18 @@ const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|jul
 const DATES = new RegExp(`\\b(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH}|(?:in|early|mid|late|next|this|sometime|for|during|of) ${MONTH})(?![\\p{L}\\d])`, 'giu');
 export function peopleIn(text) {
   text = text.replace(DATES, ' , 1 , '); // "with Maya Jan 15" isn't about someone called Jan
-  const raw = (text.slice(0, 500).match(/(?:\b[Ww]ith\b|\b[Ww]\/|\b[Ww]\b)(.*)$/s) || [, ''])[1], found = [];
+  const raw = (text.slice(0, 500).match(/(?:\b[Ww]ith\b|\b[Ww]\/|\b[Ww]\b)(.*)$/s) || [, ''])[1], runs = [];
   const stop = w => !/^\p{L}[\p{L}\p{M}'’-]+$/u.test(w) || NOT_NAMES.test(clean(w)) || NOT_IN_NAMES.test(clean(w)), big = w => /^\p{Lu}/u.test(w), up = w => w[0].toUpperCase() + w.slice(1);
   for (const [n, part] of raw.replace(/\b([Aa]nd|[Ww]ith|[Mm]aybe|[Pp]lus|[Oo]ptionally|n)\b|\b[Ww]\/|[&+;:\n]|[.!?](?=\s|$)/g, ',').split(',').entries()) {
     const words = part.trim().split(/\s+/).filter(Boolean); let i = 0;
     while (i < words.length && /^(my|our|the|friends?|roommates?|classmates?|partners?|also|just|then|dr|prof|professor|ta|mr|mrs|ms)\.?$/i.test(words[i])) i++;
     let j = i; while (j < words.length && !stop(words[j])) j++;
     const run = words.slice(i, j).map(w => w.replace(/['’]s?$/, '')).filter(w => w.length > 1); if (!run.length || run.length > 6) continue;
-    if (n > 0 && !big(run[0]) && j < words.length && run.length > 1 && !/^(if|for|on|at|next)$/i.test(words[j])) continue; // "..., need it done by friday"
-    found.push(...(run.length === 2 && run.every(big) ? [run.join(' ')] : run.map(up))); // "Maya Chen" is one person, "maya leo sam" is three
+    if (n > 0 && !big(run[0]) && j < words.length && run.length > 1 && !/^(if|for|on|at|next|this|today|tonight|tomorrow|tmrw|tmr|from|after|before)$/i.test(words[j])) continue; // "..., need it done by friday"
+    runs.push(run);
   }
+  // "Maya Chen" is one person, "maya leo sam" is three, and "maya chen and leo park" is two.
+  const pairs = runs.length > 1 && runs.every(r => r.length === 2), found = runs.flatMap(r => r.length === 2 && (pairs || r.every(big)) ? [r.map(up).join(' ')] : r.map(up));
   return found.filter((w, i, a) => a.findIndex(x => clean(x) === clean(w)) === i).slice(0, 40);
 }
 function strangersIn(text, names) {
@@ -408,11 +410,15 @@ export function whenText({ frame: f = CLASSIC, limits }, form = false) {
   return describe(limits.length ? limits : f.days.map(day => ({ kind: 'free', day, from: DAY_START, to: DAY_END })), f, false).replaceAll('free ', '');
 }
 export const planForm = k => `What: ${k.title}\nHow long: ${lengthLabel(k.mins)}\nNeed: ${k.invited.filter(n => !k.optional.includes(n)).join(', ')}\nIf they can: ${k.optional.join(', ')}\nWhen: ${whenText(k, true)}\nWhere: ${k.place ?? ''}`;
+// On the form, whatever sits between two commas is one person: "Apurva Sistla, Isaac Lee".
+const entries = x => (x ?? '').split(/[,;&]|\band\b/i).map(n => n.trim()).filter(Boolean);
+export const formNames = text => [...String(text).matchAll(/^\s*(?:need|if they can)\s*:\s*(.*)$/gim)].flatMap(m => entries(m[1])).filter(n => /^\p{L}[\p{L}\p{M}'’.-]*( \p{L}[\p{L}\p{M}'’.-]*){0,2}$/u.test(n) && !n.split(' ').some(w => NOT_NAMES.test(clean(w)))).map(n => n.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' '));
+const listed = (x, names) => [...new Set(entries(x).flatMap(e => { const same = names.find(n => clean(n) === clean(e)); return same ? [same] : namesIn(e, names); }))];
 export function parseForm(text, names, old, base = old?.frame ?? CLASSIC) {
   const f = {}; for (const l of String(text).split('\n')) { const m = l.match(/^\s*(what|how long|need|if they can|when|where)\s*:\s*(.*)$/i); if (m) f[m[1].toLowerCase()] = m[2].trim(); }
   if (Object.keys(f).length < 2) return null;
   const when = f.when ? parseKickoff(f.when.replace(/;/g, ','), names, base) : null;
-  const has = k => f[k] !== undefined, need = has('need') ? namesIn(f.need, names) : old?.invited.filter(n => !old.optional.includes(n)) ?? [], maybe = (has('if they can') ? namesIn(f['if they can'], names) : old?.optional ?? []).filter(n => !need.includes(n)), mins = has('how long') ? minutesIn(clean(f['how long'])) : null;
+  const has = k => f[k] !== undefined, need = has('need') ? listed(f.need, names) : old?.invited.filter(n => !old.optional.includes(n)) ?? [], maybe = (has('if they can') ? listed(f['if they can'], names) : old?.optional ?? []).filter(n => !need.includes(n)), mins = has('how long') ? minutesIn(clean(f['how long'])) : null;
   return { title: f.what ? f.what.slice(0, 40) : old?.title ?? 'Meeting', mins: mins ?? old?.mins ?? 60, stated: mins !== null || !!old?.stated, invited: [...need, ...maybe], optional: maybe, unknown: strangersIn(`with ${f.need ?? ''}, ${f['if they can'] ?? ''}`, names), surprise: [], twins: [],
     frame: when?.named || when?.wider ? when.frame : old?.frame ?? base, capped: when?.capped, clash: when?.clash,
     limits: has('when') ? when?.limits ?? [] : old?.limits ?? [], place: has('where') ? f.where || null : old?.place ?? null, otherWeek: false, repeats: false };

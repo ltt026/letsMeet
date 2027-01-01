@@ -2,7 +2,7 @@
 import { almostNumber, pretty, readContacts, redact } from './contacts.js';
 import { BLOCK, decide, openings, startsIn, statusAt } from './scheduler.js';
 import { MAX_DAYS, WEEKDAYS, dayName, dayNumber, midnight, shortDate, weekday } from './dates.js';
-import { buildPlanPrompt, checkPlan, mergePlan, parseForm, planForm, quick, DAY_START, DAY_END, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, peopleIn, read, sameHours, whenText } from './parser.js';
+import { buildPlanPrompt, checkPlan, formNames, mergePlan, parseForm, planForm, quick, DAY_START, DAY_END, hourLabel, lengthLabel, looksLikeKickoff, mattersFor, parseCommand, parseKickoff, peopleIn, read, sameHours, whenText } from './parser.js';
 
 export const at = (day0, day, h) => {
   const d = new Date(day0);
@@ -392,7 +392,7 @@ export function readPlan(s, text) {
   text = readContacts(text).rest || text;
   if (s.links) {
     if (s.phase === 'start' && !/\bwith\b|\bw\b/i.test(text) && s.draft) text = `with ${text}`; // answering "Who's it with?"
-    const f = parseForm(text, contacts(s)); enroll(s, f ? f.unknown : peopleIn(text));
+    const f = parseForm(text, contacts(s)); if (f) enroll(s, formNames(text).filter(n => n.includes(' '))); enroll(s, f ? parseForm(text, contacts(s)).unknown : peopleIn(text), !!f);
   }
   const old = s.phase === 'confirm' ? planNow(s) : s.phase === 'start' ? s.draft : null, names = contacts(s), today = usual(s);
   const form = parseForm(text, names, old, old?.frame ?? today); if (form) return { rules: form, ai: false };
@@ -468,10 +468,22 @@ function showPlan(s, notes = []) {
 export function confirmPlan(s) { if (s.phase !== 'confirm') return; s.phase = 'organizer'; advance(s); showNext(s); }
 // The organizer's texts while the plan is waiting for a yes. Nobody else knows about it yet.
 const OK_FINE = /^(?:(?:ok(?:ay)?|k|kk|sure|yes|yeah|yea|yep|alright|all right|fine|good|great|perfect|cool|whatever|works|ig|i guess|then|thats|its|with me|by me|for me|lol)[\s,.!]*)+$/; // "ok fine", "yeah thats fine ig"
+// "apurva sistla and isaac lee are two people", when the plan has Apurva and Sistla as separate guests: the first takes the full name, the second goes.
+function joinNames(s, text) {
+  if (!s.links || /\b(remove|drop|without|except|not|dont|doesnt|don'?t|doesn'?t|isn'?t|optional|if (he|she|they)|add)\b/i.test(text)) return false;
+  const on = s.people.filter(p => p.invited && !p.organizer && !p.name.includes(' ')), at = w => on.find(p => p.name.toLowerCase() === w.toLowerCase());
+  const groups = text.split(/[^\p{L}\p{M}'’ -]+|\band\b/iu).map(part => { const out = [[]]; for (const w of part.trim().split(/\s+/)) { const p = at(w); if (p) out.at(-1).push(p); else out.push([]); } return out; }).flat();
+  const pairs = groups.filter(g => g.length === 2 && g[0] !== g[1]);
+  if (!pairs.length || groups.some(g => g.length > 2)) return false; // three in a row is a list
+  for (const [a, b] of pairs) { a.name = `${a.name} ${b.name}`; a.required = a.required || b.required; b.invited = false; }
+  s.people = s.people.filter(p => p.invited || p.chat.length);
+  return true;
+}
 function checkingPlan(s, p, c, text) {
   const t = text.trim(), r = quick(t);
   if (parseForm(t, contacts(s))) return 'plan';
-  if (t === PLAN_BUTTONS[0] || r?.intent === 'yes' || OK_FINE.test(t.toLowerCase().replace(/['’]/g, '')) || /^(yes |yeah |yep )?(looks?|sounds?|thats) (right|good|great|correct|perfect)( to me)?[.!]*$|^(go|go ahead|send it|do it|lgtm|confirm(ed)?)[.!]*$/i.test(t.replace(/'/g, ''))) { confirmPlan(s); return 'done'; }
+  if (joinNames(s, t)) { showPlan(s); return 'done'; }
+  if (t === PLAN_BUTTONS[0] || r?.intent === 'yes' || OK_FINE.test(t.toLowerCase().replace(/['’]/g, '')) || /^(yes |yeah |yep |yup |ok )?(it |this |that |everything |all )?(looks?|sounds?|thats|its|is) (all )?(right|good|great|correct|perfect|fine)( to me)?[.!]*$|^(go|go ahead|send it|do it|lgtm|confirm(ed)?)[.!]*$/i.test(t.replace(/['’]/g, '').replace(/,/g, ' ').replace(/\s+/g, ' '))) { confirmPlan(s); return 'done'; }
   if (t === PLAN_BUTTONS[1] || r?.intent === 'no') { tell(p, 'What should I change? Like "make it 45 min", "only Friday" or "Sam doesn\'t have to come".'); return 'done'; }
   if (r && ['chat', 'later', 'media'].includes(r.intent)) { tell(p, r.intent === 'media' ? 'I can only read text. Does the plan look right?' : `No rush. ${say(s, "I won't text anyone", 'Nobody else sees it')} until you say the plan looks right.`); return 'done'; }
   if (c?.type === 'cancel') { cancel(s); return 'done'; }
@@ -616,9 +628,9 @@ function answered(s, p) {
 function works(s, p, asked, times) {
   const spots = [...asked, ...times.filter(t => t.kind === 'free' && !asked.some(w => dayNumber(s.day0, w.start) === t.day)).map(t => ({ start: at(s.day0, t.day, t.from), end: at(s.day0, t.day, t.to) }))];
   const ok = new Set();
-  for (const w of spots) for (let t = w.start; t < w.end; t += BLOCK) if (['yes', 'maybe'].includes(statusAt(p, t, BLOCK))) ok.add(t);
+  for (const w of spots) for (let t = w.start; t < w.end; t = (Math.floor(t / BLOCK) + 1) * BLOCK) if (['yes', 'maybe'].includes(statusAt(p, t, BLOCK))) ok.add(t);
   const runs = [];
-  for (const t of [...ok].sort((a, b) => a - b)) { const r = runs.at(-1); if (r && r.end === t) r.end = t + BLOCK; else runs.push({ start: t, end: t + BLOCK }); }
+  for (const t of [...ok].sort((a, b) => a - b)) { const r = runs.at(-1); if (r && r.end >= t) r.end = t + BLOCK; else runs.push({ start: t, end: t + BLOCK }); }
   return runs.length ? `Got it. You can do ${list(runs.map(w => spanText(s, w)))}.` : 'Got it, none of those work.';
 }
 
@@ -821,7 +833,7 @@ function advance(s) {
       s.options = look([]); // nothing left there: go back to the organizer first
       if (!s.options.length) return stuck(s);
       s.phase = 'organizer'; drop(s, q => q.type === 'silent' || q.type === 'stuck');
-      return ask(s, org, org.questions ? 'None of those worked for everyone. Which of these could you do?' : `${whoIsOpen(s)} Take out any that don't work for you. ${say(s, "I'll text the others once you're done.", 'The others can answer once you\'re done.')}`, s.options);
+      return ask(s, org, org.questions ? 'None of those worked for everyone. Which of these could you do?' : `${whoIsOpen(s)} Say "yes" if it all works for you, or tell me what does, like "after 2" or "3-6pm". ${say(s, "I'll text the others once you're done.", 'The others can answer once you\'re done.')}`, s.options);
     }
     d = plan(s);
   }

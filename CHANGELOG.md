@@ -2,6 +2,17 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: full names, and the rest of the PR debrief
+
+Why: a real plan with Apurva Sistla and Isaac Lee turned into four people, and neither a correction nor the form could fix it.
+
+- "apurva sistla and isaac lee" is two people. When only one side has two words, like "maya leo and sam", it's still three.
+- Saying the full names again puts split ones back together, and the form is taken word for word.
+- "yes it's right" is a yes, with either kind of apostrophe.
+- A window like 2:15 to 6pm no longer loses its last 15 minutes. It can start at 2:15, and then on the half hours.
+- The first question about times says how to answer, instead of "take out any that don't work".
+- Look at `peopleIn` and `listed` in `core/parser.js`, `joinNames` in `core/engine.js`, `startsIn` in `core/scheduler.js`, and `test/full-names.test.js`.
+
 ## 1 January 2027: a plan with nobody in it
 
 Why: "2hr 30 min pr debrief tmrw" after a cancelled dinner got "The dinner is cancelled, so nothing to do."
