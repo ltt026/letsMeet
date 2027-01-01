@@ -263,6 +263,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
   const isAnother = (text, s) => {
     const t = text.toLowerCase().replace(/’/g, "'"), kind = KIND.exec(t)?.[0], who = peopleIn(text), on = new Set(s.people.map(p => p.name.toLowerCase().split(' ')[0]));
     if (/\b(i|i'm|im|i've|ive|i'll|my|have|got|busy|can't|cant|free|works?|make it|instead|change|move|shorter|longer|remove|add|invite|late)\b|\b(after|before|til|until|around|during) (the |a )?[a-z]*(lunch|dinner|breakfast|brunch|meeting|class|practice|game|coffee)\b|(lunch|dinner) ?time/.test(t)) return false;
+    if (!who.length && s.phase === 'organizer' && /^\W*(mon|tue|wed|thu|fri|sat|sun|tomorrow|tmrw|tonight|today)/.test(t)) return false; // "sat after 6 or sun lunch" says when they're free
     const other = who.some(n => !on.has(n.toLowerCase().split(' ')[0]));
     if (kind && s.title.toLowerCase().includes(kind) && !other) return false; // "dinner tmrw at 7" about this dinner
     return who.length ? (!!kind || minutesIn(t) !== null) && (other || DETAIL.test(text)) : isPlan(text, true);

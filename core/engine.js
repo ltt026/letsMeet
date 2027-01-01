@@ -360,7 +360,7 @@ function receive(s, id, text, msgId) {
     if (q) {
       // Buttons always answer the question. A typed yes or no answers whatever was asked last, and only if it's just that:
       // "can't make it anymore" is news about Alex, not a no to "Add Sam?".
-      const said = text.trim(), word = said.toLowerCase().replace(/[^a-z' ]/g, '').trim(), typed = !(p.asked && s.lastAsk === 'times');
+      const said = text.trim(), word = said.toLowerCase().replace(/[^a-z' ]/g, '').trim(), typed = !(p.asked && s.lastAsk === 'times') && !/\d/.test(said); // "ok 7:30" isn't an ok
       const yes = said === q.text[1] || (typed && /^(y|ye|yes|yea|yeah|yep|yup|sure|ok|okay|k|kk|go ahead|go for it|do it|sounds good|fine|yes please|thats fine|that's fine)$/.test(word));
       const no = said === q.text[2] || (typed && /^(n|no|nah|nope|no thanks|dont|don't|not yet|no way)$/.test(word));
       // What people say instead of yes and no: "ugh ok", "keep it", "move it".
@@ -369,6 +369,8 @@ function receive(s, id, text, msgId) {
       const also = !typed || yes || no ? null : (other?.[0]?.test(plain) || !p.asked && q.type !== 'cancel' && !/\b(i|im)\b/.test(plain) && plainly(plain) === 'yes' ? true : other?.[1]?.test(plain) ? false : null);
       if (also === true || also === false) { decideFor(s, also); return 'done'; }
       if (yes || no) { decideFor(s, yes); return 'done'; }
+      const at_ = q.type === 'stuck' && s.near !== null && /^(?:(?:ok|okay|yes|yeah|yea|fine|sure|lets do|do|go with|ill take|at) )*(\d{1,2})(?::?(\d\d))? ?(?:am|pm)?(?: (?:then|works|it is|is fine|is good))*$/.exec(said.toLowerCase().replace(/['’.!,]/g, '').trim()), near = at_ && place(s.near).hour; // "ok 7:30" is a yes to 7:30
+      if (at_ && +at_[1] % 12 + (at_[2] ?? 0) / 60 === near % 12) { decideFor(s, true); return 'done'; }
     }
   }
   // Someone just asked where it is, so "main st lanes" is the answer.
@@ -638,6 +640,7 @@ function handle(s, id, r) {
   if (s.locked !== null && intent === 'no' && !times.length && !p.asked && !p.guess && !puzzled && !moving(s, p) && !s.decisions.length && goes(s, p, s.locked) && /^\W*(n|no+|nah+|nope)\W*$/i.test(lastText(p))) return tell(p, `Did something change? It's still ${timeText(s, s.locked)}. If you can't come anymore, say "can't make it".`);
   if (moving(s, p)) { // "does the new time work?"
     const w = { start: s.move.start, end: s.move.start + whole(s) };
+    if (intent === 'suggest' && times.some(t => t.kind === 'free' && at(s.day0, t.day, t.from) <= w.start && at(s.day0, t.day, t.to) >= w.start + s.length)) intent = 'times'; // "yeah tuesday works" about Tuesday
     if (intent === 'suggest') return tell(p, `One change at a time. I'm checking ${timeText(s, w.start)} right now. Does that work for you?`);
     for (const t of times) p.said.push({ kind: t.kind, firm: t.to - t.from <= 4, start: at(s.day0, t.day, t.from), end: at(s.day0, t.day, t.to) });
     if (intent !== 'times' || statusAt(p, w.start, s.length) === 'unknown') p.said.push({ kind: intent === 'yes' ? 'free' : 'busy', firm: true, ...w });
