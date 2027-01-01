@@ -87,6 +87,13 @@ export function busyFromICS(text, from, to) {
   return { busy: out.sort((a, b) => a.start - b.start), unread, strange: [...strange], title };
 }
 
+// Overlapping and back-to-back times as single stretches, which is all a busy calendar needs to send.
+export function joined(events) {
+  const out = [];
+  for (const { start, end } of [...events].sort((a, b) => a.start - b.start)) if (out.length && start <= out.at(-1).end) out.at(-1).end = Math.max(out.at(-1).end, end); else out.push({ start, end });
+  return out;
+}
+
 // Most people have several calendars (school, work, family). Busy on any one that counts means busy.
 // calendars: [{ on, events }]. The same event copied into two calendars is kept once.
 export function mergeBusy(calendars) {

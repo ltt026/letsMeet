@@ -4,7 +4,9 @@ import { connect } from 'node:tls';
 import { randomBytes } from 'node:crypto';
 
 const b64 = s => Buffer.from(s).toString('base64'), wrap = s => s.replace(/.{76}/g, '$&\r\n');
-const oneLine = s => String(s).replace(/[\r\n\0]+/g, ' ').trim(), header = s => /^[\x20-\x7e]*$/.test(oneLine(s)) ? oneLine(s) : `=?UTF-8?B?${b64(oneLine(s).slice(0, 40))}?=`;
+const oneLine = s => String(s).replace(/[\r\n\0]+/g, ' ').trim();
+// Accents and emoji have to be encoded, 75 characters at most per piece, without splitting a letter between two pieces.
+const header = s => { s = oneLine(s); if (/^[\x20-\x7e]*$/.test(s)) return s; const bits = ['']; for (const c of s) if (Buffer.byteLength(bits.at(-1) + c) > 45) bits.push(c); else bits[bits.length - 1] += c; return bits.map(x => `=?UTF-8?B?${b64(x)}?=`).join('\r\n '); };
 export const validEmail = x => typeof x === 'string' && x.length <= 120 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(x);
 
 export function compose({ from, to, subject, text, html, ics }) {
