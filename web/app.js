@@ -222,7 +222,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
       // Once a plan is over, anyone who was in it can start their own.
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && startsPlan(text, q.organizer)) return begin(chat, phone, text, q.name, p.tz);
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop) {
-        if (c.draft && now() - c.touched < HOUR) { const r = withWho(c.draft, text); if (r.draft) return begin(chat, phone, r.draft, q.name, p.tz); if (r.drop) keep(null); return line(chat, r.say); }
+        if (c.draft && now() - c.touched < HOUR) { const r = withWho(c.draft, text); if (r.draft) return begin(chat, phone, r.draft, q.name, p.tz); if (r.drop) keep(null); if (r.more) keep(r.more); return line(chat, r.say); }
         if (isPlan(text, q.organizer)) { keep(text.slice(0, 500)); return line(chat, WHO); }
       }
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop && looksLikeKickoff(text, peopleIn(text))) return line(chat, 'Want to plan something new? Say it like "1 hr dinner saturday with Leo".'); // the engine would take it for a new plan and reuse the old one
@@ -244,10 +244,10 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     // Someone new. The first text is the plan, the second is their name.
     if (stop) return;
     if (c?.draft && !peopleIn(c.draft).length && !looksLikeKickoff(text, peopleIn(text))) {
-      const r = withWho(c.draft, text); if (r.draft || r.drop) store.putChat(chat, null, null, 0, r.draft ?? null, now());
+      const r = withWho(c.draft, text); if (r.draft || r.drop || r.more) store.putChat(chat, null, null, 0, r.draft ?? r.more ?? null, now());
       return line(chat, r.draft ? 'Got it. What name should the others see for you?' : r.say);
     }
-    if (!c?.draft && !peopleIn(text).length && isPlan(text, true)) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, WHO); }
+    if (!c?.draft && !peopleIn(text).length && (isPlan(text, true) || !TALK.test(text) && KIND.test(text.toLowerCase()) && text.trim().split(/\s+/).length <= 7)) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, WHO); }
     if (!c?.draft) { if (!peopleIn(text).length) return line(chat, HELLO); store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, 'Got it. What name should the others see for you?'); }
     if (looksLikeKickoff(text, peopleIn(text))) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, 'Got it, I\'ll use that one. What name should the others see for you?'); } // a whole new plan instead of a name
     const [mine, more] = nameAndMore(text), draft = more ? `${c.draft}, ${more.replace(/^((oh|ok|okay|wait|sorry|actually|also|lol|um|uh|and|its|it's|make it)\b[\s,]*)+/i, '')}`.slice(0, 500) : c.draft;
@@ -272,6 +272,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     const t = text.trim(), bare = t.toLowerCase().replace(/[^a-z' ]/g, '').trim();
     if (/^(cancel|never ?mind|nvm|forget it|stop|no|nah|nope)( it| that)?$/.test(bare)) return { drop: true, say: "OK, never mind. Text me when you're planning something." };
     const who = /\bwith\b|\bw\//i.test(t) ? t : `with ${t}`, ok = peopleIn(who).length && !quick(t) && !/\b(idk|dunno|nobody|no one|noone|someone|anyone|everyone|not sure|what|who|why|huh|hello|hi|hey)\b/.test(bare);
+    if (!ok && !quick(t) && (isMore(t) || /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*[?.!]*$/i.test(t) || KIND.test(bare)) && !/\?\s*$/.test(t)) return { draft: null, more: `${draft}, ${t}`.slice(0, 500), say: `Got that. ${WHO}` }; // more of the plan
     return ok ? { draft: `${draft} ${who}`.slice(0, 500) } : { say: WHO.replace("Who's it with?", 'I need at least one name.') };
   };
   // Asked for their name, people often finish the plan instead: "on friday", or "joyce, after 6". Returns [name, the rest of the plan].
