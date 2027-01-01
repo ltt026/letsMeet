@@ -28,3 +28,18 @@ export function makeTexter({ key = process.env.LINQ_API_KEY, number = process.en
     },
   };
 }
+
+// Prints every text in and out while you test: npm run watch. Off otherwise, because these are people's private messages.
+// Phones show as their last four digits. Wraps any texter, so the app behaves the same either way.
+export function watched(texter, { print = console.log, time = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', timeZone: process.env.ZONE || 'America/Chicago' }) } = {}) {
+  if (!texter) return texter;
+  const phones = new Map(), who = chat => phones.get(chat) ?? 'someone';
+  const clean = t => t.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, ''); // a text can't move the cursor or recolor the window
+  const show = (head, text) => print(`\n${time()}  ${head}\n${clean(text).split('\n').map(l => '    ' + l).join('\n')}`);
+  return { ...texter,
+    read(event) { const m = texter.read(event); if (m) { phones.set(m.chat, `...${m.from.slice(-4)}`); show(`${who(m.chat)} -> bot`, m.text === '\uFFFC' ? '(a picture or sticker)' : m.text); } return m; },
+    async send(chat, text, ...more) {
+      try { await texter.send(chat, text, ...more); } catch (e) { show(`bot -> ${who(chat)}  NOT SENT: ${e.message}`, text); throw e; }
+      show(`bot -> ${who(chat)}`, text);
+    } };
+}
