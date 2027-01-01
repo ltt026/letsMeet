@@ -2,6 +2,15 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: bugs found by the first real people
+
+Why: a friend texted a 3pm to 9pm plan and couldn't get the bot to say 6 hours.
+
+- Lengths over 4 hours were quietly cut to 4. Now any length that fits the day is kept, and one that doesn't fit is said out loud.
+- "It lasts from 3pm to 9pm" and "it's the whole time" now set the length. When only the hours are given, it still guesses an hour, but says how to fix it.
+- "Ok fine" and similar now accept the plan.
+- Look at `minutesIn` and `LASTS` in `core/parser.js`, `tooLong` and `OK_FINE` in `core/engine.js`, and `test/length.test.js`. The AI instructions changed by one line and haven't been measured again.
+
 ## 1 January 2027: bugs found before the first real test
 
 Why: texting, AI and email had only been tried against stand-ins, so the code was checked against what the real services document, and every path was read and run through 800 made-up conversations.
