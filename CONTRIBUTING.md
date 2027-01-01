@@ -1,7 +1,7 @@
 # Working on letsMeet
 
 ```
-git clone https://github.com/ltt026/letsMeet && cd letsMeet
+git clone https://github.com/lttjiong/letsMeet && cd letsMeet
 npm test                    # needs Node 22, nothing to install
 npm start                   # the web version, at http://localhost:3000
 npm run demo                # the simulated phones, at http://localhost:8123/demo/
