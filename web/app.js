@@ -3,7 +3,7 @@ import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
 import * as bot from '../core/engine.js';
 import * as view from '../core/view.js';
 import { spanLine } from '../core/engine.js';
-import { buildPrompt, checkReply, looksLikeKickoff, peopleIn } from '../core/parser.js';
+import { buildPrompt, checkReply, looksLikeKickoff, minutesIn, peopleIn } from '../core/parser.js';
 import { joined } from '../core/calendar.js';
 import { redact } from '../core/contacts.js';
 import { statusAt } from '../core/scheduler.js';
@@ -60,7 +60,8 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
   // Ties their next text to this person, so nobody has to type a phone number.
   function codeFor(id, me) {
     let code = store.codeFor(id, me);
-    if (!code) { code = Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[randomInt(31)]).join(''); store.putCode(code, id, me); }
+    if (!code) { do code = Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[randomInt(31)]).join(''); while (!/\d/.test(code)); // a digit tells it apart from "join sunday"
+      store.putCode(code, id, me); }
     return code;
   }
   const askKey = p => `${p.questions}.${p.nudged}.${hash(JSON.stringify(p.asked)).slice(0, 8)}`;
@@ -211,6 +212,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
       if (!stop && store.used(day, `texts ${p.id}`) >= max.textsPerPlan) return; store.count(day, `texts ${p.id}`);
       // Once a plan is over, anyone who was in it can start their own.
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && startsPlan(text, q.organizer)) return begin(chat, phone, text, q.name, p.tz);
+      if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop && looksLikeKickoff(text, peopleIn(text))) return line(chat, '👍'); // talk about the last plan, which the engine would take for a new one
       await hear(p, c.person, text, msgId, `phone ${phone}`); save(p);
     });
     // Someone new. The first text is the plan, the second is their name.
@@ -219,9 +221,14 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     const name = cleanName(text.replace(/^\s*(hi|hey)?[,!]?\s*(i'?m|my name is|it'?s|call me|just)\s+/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
     return begin(chat, phone, c.draft, name[0].toUpperCase() + name.slice(1), zone);
   }
-  // "1 hr lunch friday with Priya" is a plan from anyone. An organizer can be looser ("movie friday with Priya"), but "had fun with Maya" is about the last one.
-  const LOOKING_BACK = /\b(had|was|were|went|thanks|thank|thx|last (night|time|week)|yesterday)\b/i;
-  const startsPlan = (text, organizer) => { const who = peopleIn(text); return who.length > 0 && (organizer ? !LOOKING_BACK.test(text) : looksLikeKickoff(text, who)); };
+  // After a plan is over: is this the next one, or talk about the last one? Only the part that names people can rule it out, so
+  // "that was fun, 1 hr lunch saturday with Maya" is a plan and "dinner saturday with Maya was fun" isn't. A guest has to give a length or a time.
+  const TALK = /\b(had|have|having|was|were|went|going|loved|enjoyed|thanks|thank|thx|cant wait|can't wait|yesterday|last \w+)\b/i;
+  const AHEAD = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|\b(today|tonight|tomorrow|tmrw|tmr|weekend|next|this (week|month)|noon|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d)\b|\b\d{1,2}(:\d\d)? ?(am|pm)\b|\b(at|after|before) \d|\b\d{1,2}\/\d{1,2}\b/i;
+  const startsPlan = (text, organizer) => {
+    const who = peopleIn(text), part = text.split(/[,;!?\n]|\.(?!\d)/).find(x => peopleIn(x).length) ?? text;
+    return who.length > 0 && !TALK.test(part) && (AHEAD.test(text) || minutesIn(text.toLowerCase()) !== null || organizer && looksLikeKickoff(text, who));
+  };
   async function begin(chat, phone, text, name, tz) {
     const day = today(); if (store.used(day, `plans ${from(phone)}`) >= 10 || store.used(day, 'plans') >= max.plansAll) return line(chat, "That's a lot of plans for one day. Try again tomorrow.");
     store.count(day, `plans ${from(phone)}`); store.count(day, 'plans');
@@ -237,7 +244,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     if (msgs.some(m => m.invite) && view.isIn(s, q)) out.push(`Add it to your calendar: ${link()}`);
     if (q.organizer && !c.shared && !['start', 'confirm', 'organizer', 'cancelled', 'done'].includes(s.phase)) { out.push(`Send this to the group chat, and I'll text them from there: ${publicUrl}/p/${p.id}`); store.chatShared(c.chat); }
     store.chatSeen(q.chat.length, c.chat); store.count(day, 'texts'); // marked first, so a crash can't send it twice
-    try { await texter.send(c.chat, out.join('\n\n'), once); } catch (e) { console.error('text failed:', e.message); if (c.tries < 3 && !(e.status >= 400 && e.status < 500 && e.status !== 429)) store.chatRetry(c.seen, now() + 3e4 * 4 ** c.tries, c.tries + 1, c.shared, c.chat); } // c.shared: if the group link didn't get out, it goes in the next try
+    try { await texter.send(c.chat, out.join('\n\n'), once); } catch (e) { console.error('text failed:', e.message); if (c.tries < 3 && !(e.status >= 400 && e.status < 500 && ![408, 429].includes(e.status))) store.chatRetry(c.seen, now() + 3e4 * 4 ** c.tries, c.tries + 1, c.shared, c.chat, p.id, q.id); else if (!c.shared) store.chatUnshared(c.chat, p.id, q.id); } // if the group link didn't get out, it goes with the next text
   }
 
   // One email per person with everything they missed. Runs often; WAIT keeps a burst of news to one email.
@@ -267,7 +274,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
   const pending = new Set(), this_ = {
     settled: () => Promise.all(pending),
     // A few at a time, so one slow answer doesn't hold up every other plan. Within a plan they still go one by one.
-    async textOut() { if (texter) await some(store.dueChats(now()), 10, c => inTurn(c.plan ?? c.chat, () => writeText(store.chat(c.chat) ?? c)).catch(x => console.error('text', x?.stack))); },
+    async textOut() { if (texter) await some(store.dueChats(now()), 10, c => inTurn(c.plan ?? c.chat, async () => { const still = store.chat(c.chat); if (still) await writeText(still); }).catch(x => console.error('text', x?.stack))); },
     async mailOut() { if (mail) await some(store.dueEmails(now()), 5, e => inTurn(e.plan, () => writeTo(e)).catch(x => console.error('mail', x?.stack))); },
     async fetch(req, ip) {
       try { return await handle(req, ip); }

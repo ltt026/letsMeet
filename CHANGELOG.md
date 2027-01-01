@@ -12,14 +12,16 @@ Why: texting, AI and email had only been tried against stand-ins, so the code wa
 
 **Fixed**
 - "I can join sunday" was taken for a join code, so the answer was lost.
-- If the text with the group link failed once, the retry left the link out.
+- If the text with the group link failed, the link was never sent again.
 - Two quick texts from someone new started two plans.
 - A locked plan with an unanswered question never ended, so the organizer couldn't start another by text.
 - A guest couldn't start their own plan by text after the first one was over. And "had so much fun with Maya" from the organizer started a new plan.
-- STOP was ignored from someone over the daily limit.
+- STOP was ignored from someone over a daily limit.
+- A failed text could make someone who had just joined another plan miss its first question, and someone the organizer had reset could still get a queued text.
 - One failed email could be lost for good after someone's second email. "Stop emails" now also works on one about to go out.
 - Long email subjects with an accent or emoji were cut off at 40 characters.
 - An organizer with no open times who added a corrected calendar wasn't offered new ones.
+- "with Alex was so fun" no longer finds someone called Was.
 - The page could briefly go back to an older version after an answer. It now says when a calendar has monthly or yearly repeats it can't read, and that a new upload replaces the last.
 
 **Faster**
