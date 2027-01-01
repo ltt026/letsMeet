@@ -104,6 +104,12 @@ How it should be stored is in [docs/DATA.md](docs/DATA.md).
 - [x] Add someone by texting their name and number, at any point in a plan
 - [x] Numbers never go to AI, and STOP blocks the number, not the name
 - [x] Join link for people the organizer has no number for
+- [ ] **Text people right away when the organizer gives their numbers**, like "dinner with Maya 713-555-0134", with no link to pass on
+  - [ ] Get a line that can text first. Linq's free plan can't: everyone has to text the bot before it can text them
+  - [ ] Turn on numbers for real texts. The demo already asks by number, but `web/app.js` only uses the link
+  - [ ] Show the organizer who will be texted, and text nobody until they say yes
+  - [ ] First text says who invited them, what it's for and how to stop (see Spam and harassment below)
+  - [ ] Keep the link for anyone without a number, or whose text doesn't go through
 - [ ] Pick one person from the phone's contacts in the iPhone app, without uploading the address book
 - [ ] Verify numbers by code before showing anyone their data
 - [ ] Delete numbers that were never used, and everything about a person on request
