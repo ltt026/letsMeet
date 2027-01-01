@@ -2,6 +2,14 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: steps for the UI refresh
+
+Why: the to-do list only said "UI refresh", with no way to start.
+
+- `TODO.md` now breaks it into steps under Design: pick a reference app, try a few looks, choose one, rebuild it here, then check it on phones.
+- It's still the collaborator's job, and no page has changed.
+- Only words changed, so no tests were run.
+
 ## 1 January 2027: README after the bug hunt
 
 Why: it was written before the bug hunt landed.
