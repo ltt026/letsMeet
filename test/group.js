@@ -1,5 +1,5 @@
 // Runs a whole group chat through the real texting code, several phones at once. A script is one line per step:
-//   luke: 1 hr dinner friday with maya     someone texts the bot (the first name to speak is the organizer)
+//   alex: 1 hr dinner friday with maya     someone texts the bot (the first name to speak is the organizer)
 //   +maya                                  Maya opens the group link, picks her name and answers by text from then on
 //   ~13h                                   time passes, with the nudges that would go out
 //   {"intent": ...}                        what AI makes of the text above it. Without one, AI is down and the rules read it
