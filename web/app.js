@@ -218,9 +218,22 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     // Someone new. The first text is the plan, the second is their name.
     if (stop) return;
     if (!c?.draft) { if (!peopleIn(text).length) return line(chat, HELLO); store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, 'Got it. What name should the others see for you?'); }
-    const name = cleanName(text.replace(/^\s*(hi|hey)?[,!]?\s*(i'?m|my name is|it'?s|call me|just)\s+/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
-    return begin(chat, phone, c.draft, name[0].toUpperCase() + name.slice(1), zone);
+    if (looksLikeKickoff(text, peopleIn(text))) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, 'Got it, I\'ll use that one. What name should the others see for you?'); } // a whole new plan instead of a name
+    const [mine, more] = nameAndMore(text), draft = more ? `${c.draft}, ${more.replace(/^((oh|ok|okay|wait|sorry|actually|also|lol|um|uh|and|its|it's|make it)\b[\s,]*)+/i, '')}`.slice(0, 500) : c.draft;
+    if (more) store.putChat(chat, null, null, 0, draft, now());
+    if (!mine) return line(chat, 'Got that too. And what name should the others see for you?');
+    const name = cleanName(mine.replace(/^\s*(hi|hey)?[,!]?\s*(i'?m|my name is|it'?s|call me|just)\s+/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
+    return begin(chat, phone, draft, name[0].toUpperCase() + name.slice(1), zone);
   }
+  // Asked for their name, people often finish the plan instead: "on friday", or "joyce, after 6". Returns [name, the rest of the plan].
+  // Days have to be spelled out or follow a word like "on", because Sunny, Monica and Jun are names.
+  const DETAIL = /\b(mon|tues|wednes|thurs|fri|satur|sun)days?\b|\b(today|tonight|tomorrow|tmrw|tmr|weekend|noon)\b|\b(this|next) (week|month|mon|tue|wed|thu|fri|sat|sun)|\b\d{1,2}(:\d\d)? ?(am|pm)\b|\b(at|after|before|from|by) \d|\b\d{1,2}\/\d{1,2}\b|\b(on|this|next) (mon|tues?|wed|thu(rs?)?|fri|sat|sun)\b|\b(jan|feb|mar|apr|may|june?|july?|aug|sept?|oct|nov|dec)[a-z]* \d/i;
+  const isMore = t => DETAIL.test(t) || minutesIn(t.toLowerCase()) !== null || /^\s*(with|and|also|plus) \S/i.test(t);
+  const nameAndMore = text => {
+    if (!isMore(text)) return [text, ''];
+    const m = /^\s*([^,.;\n]+?)(?:\s*[,.;\n]\s*|\s+(?=(?:on|at|after|before|from|for|this|next|by|tomorrow|tonight|today)\b))(.+)$/is.exec(text);
+    return m && !isMore(m[1]) && isMore(m[2]) && !/^(ok|okay|oh|wait|sorry|actually|also|and|it'?s|its|make it|maybe|sometime|free|only|just|on|at|for)$/i.test(m[1].trim()) ? [m[1], m[2]] : ['', text.trim()];
+  };
   // After a plan is over: is this the next one, or talk about the last one? Asking for something settles it. Otherwise only the part that
   // names people can rule it out, so "that was fun, 1 hr lunch saturday with Maya" is a plan. When in doubt it's a plan, because the sender
   // checks it before anyone else hears. Guests need a little more, since most of what they say afterwards is just chat.

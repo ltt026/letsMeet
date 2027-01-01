@@ -462,7 +462,7 @@ function contactText(s, org, text) {
 export const PLAN_BUTTONS = ['Looks right', 'Change something'];
 function showPlan(s, notes = []) {
   const k = planNow(s), must = k.invited.filter(n => !k.optional.includes(n));
-  tell(boss(s), ["Here's the plan:", `${s.title}, ${lengthLabel(k.mins)}`, `When: ${whenText(k)}`, must.length && `Need: ${some(must)}`, k.optional.length && `If they can: ${some(k.optional)}`, s.place && `Where: ${s.place}`,
+  tell(boss(s), ["Here's the plan:", `${s.title}, ${lengthLabel(k.mins)}`, `When: ${/^\w+ \w+ \d+ to /.test(whenText(k)) ? 'sometime ' : ''}${whenText(k)}`, must.length && `Need: ${some(must)}`, k.optional.length && `If they can: ${some(k.optional)}`, s.place && `Where: ${s.place}`,
     ...notes, `Look right? ${say(s, "I won't text anyone", 'Nobody else sees it')} until you say so.`].filter(Boolean).join('\n'));
 }
 export function confirmPlan(s) { if (s.phase !== 'confirm') return; s.phase = 'organizer'; advance(s); showNext(s); }
@@ -486,6 +486,7 @@ function handle(s, id, r) {
   const p = person(s, id), org = boss(s);
   if (r.intent === 'media') return tell(p, 'I can only read text. Which times work?');
   if (r.tap && !p.asked) return; // a reaction to a message that wasn't a question
+  if (r.intent === 'chat' && s.phase === 'cancelled' && !r.tap && quick(p.chat.findLast(m => m.from === 'me')?.text ?? '')?.intent !== 'chat') return tell(p, `The ${s.title.toLowerCase()} is cancelled. To plan something new, say it like "1 hr dinner saturday with Leo".`); // a thumbs up would look like agreeing to it
   if (r.intent === 'chat') return r.tap ? undefined : tell(p, '👍');
   if (s.phase === 'done') return tell(p, `The ${s.title.toLowerCase()} already happened.`);
   if (r.intent === 'later') { p.nudged = 0; return tell(p, p.asked ? "No rush, I'll check back." : '👍'); }
