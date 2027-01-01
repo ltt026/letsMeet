@@ -12,7 +12,7 @@ const cases = [
   ['mon-wed after 5pm', 'times', [F(0, 17), F(1, 17), F(2, 17)]],
   ['wed 2-4 works', 'times', [F(2, 14, 16)]],
   ['tuesday morning is good', 'times', [F(1, 9, 12)]],
-  ['i have class until 8 on thurs', 'times', [B(3, 9, 20), F(3, 20)]], ['thanks!', 'chat', []],
+  ['i have class until 8 on thurs', 'times', [B(3, 9, 20), F(3, 20), F(4, 15, 17)]], ['thanks!', 'chat', []],
   ['8:30?', 'times', [F(3, 20.5, 21.5)]],
   ['yeah but rather not go too late', 'yes', [0,1,2,3,4].map(d => A(d, 20, 22))],
   ['busy fri, thurs after 8 is good', 'times', [B(4), F(3, 20)]],

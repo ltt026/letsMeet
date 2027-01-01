@@ -35,6 +35,9 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     if ((s.quiet ?? 0) >= 4 || over !== null && !s.move && !s.decisions.length) return over;
     let w = toPlan(t + 12 * HOUR, tz); const h = new Date(w).getUTCHours();
     if (h < 9) w += (9 - h) * HOUR; else if (h >= 21) w += (33 - h) * HOUR;
+    // Dinner tonight can't wait 12 hours for a nudge: check in a third of the way there, but not more than hourly.
+    const first = s.locked === null && s.options.length ? bot.plan({ ...s, now: toPlan(t, tz) }).start : s.move?.start ?? null, real = first === null ? null : toReal(first, tz);
+    if (real !== null && real > t && real < toReal(w, tz) + 2 * HOUR) return Math.max(t + Math.min(1.5 * HOUR, (real - t) / 2), t + (real - t) / 3);
     return Math.min(toReal(w, tz), over ?? Infinity);
   }
   // Plans are deleted 30 days after the last message or the last day they cover, whichever is later.
@@ -141,9 +144,11 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
       if (what === 'join') {
         count(`joins ${from(ip)}`, max.joinsPerAddress, 'Too many people joining from here today.');
         const name = cleanName(b.name); if (!/\p{L}/u.test(name)) throw new Stop(400, "What's your name?");
-        const known = s.people.find(q => q.name.toLowerCase() === name.toLowerCase());
+        const low = name.toLowerCase(), free = s.people.filter(q => !q.organizer && q.invited && !store.claimed(id).has(q.id)), first = x => x.toLowerCase().split(' ')[0];
+        // "Maya" is Maya Chen and the other way round, as long as there's only one of them left to be.
+        const near = free.filter(q => first(q.name) === first(low) && q.name.includes(' ') !== name.includes(' ')), known = s.people.find(q => q.name.toLowerCase() === low) ?? (near.length === 1 && s.people.filter(q => first(q.name) === first(low)).length === 1 ? near[0] : undefined);
         if (known && (known.organizer || store.claimed(id).has(known.id))) throw new Stop(409, `Someone's already answering as ${known.name}. If that's you, ask ${bot.boss(s).name} to reset it, or add your last initial.`);
-        const person = bot.join(s, name); if (!person) throw new Stop(409, s.people.length >= bot.MAX_PEOPLE ? 'This plan is full.' : `${bot.boss(s).name} isn't taking answers on this right now.`);
+        const person = bot.join(s, known?.name ?? name); if (!person) throw new Stop(409, s.people.length >= bot.MAX_PEOPLE ? 'This plan is full.' : `${bot.boss(s).name} isn't taking answers on this right now.`);
         save(p); return enter(p, person);
       }
       if (what === 'enter') { // a private link from someone's other device
@@ -203,6 +208,9 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     if (found || code && said[0].length === text.trim().length && (/\d/.test(code) || !planned)) {
       const c = found; if (!c) return line(chat, "That code has been used or isn't right. Open the link again and tap \"Answer by text\".");
       return inTurn(c.plan, () => { const p = load(c.plan), q = bot.person(p.s, c.person), at = q.asked ? q.chat.findLastIndex(m => m.options) : q.chat.findLastIndex(m => m.from === 'bot');
+        // One plan per phone for now. If they were in the middle of another one, say so and hand them its page, or its news would just stop.
+        const was = planned && said && store.chat(chat), old = was?.plan && was.plan !== c.plan ? store.plan(was.plan) : null, me = old && bot.person(old.s, was.person);
+        if (me && (me.invited || me.organizer) && !['start', 'cancelled', 'done'].includes(old.s.phase)) { const token = newId(24); store.join(hash(token), old.id, me.id); line(chat, `I can only text you about one plan at a time, so from here it's ${bot.boss(p.s).name}'s ${p.s.title.toLowerCase()}. ${me.organizer ? 'Your' : `${bot.boss(old.s).name}'s`} ${old.s.title.toLowerCase()} is still going, and you can follow it here: ${publicUrl}/p/${old.id}#${token}`); }
         store.putChat(chat, c.plan, c.person, at < 0 ? q.chat.length : at, null, now()); // starts from the question they still have to answer
         if (at < 0) line(chat, `You're set, ${q.name}. I'll text you when ${bot.boss(p.s).name}'s ${p.s.title.toLowerCase()} needs you.`);
         save(p, false); });
@@ -214,7 +222,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
       // Once a plan is over, anyone who was in it can start their own.
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && startsPlan(text, q.organizer)) return begin(chat, phone, text, q.name, p.tz);
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop) {
-        if (c.draft && now() - c.touched < HOUR) { const r = withWho(c.draft, text); if (r.draft) return begin(chat, phone, r.draft, q.name, p.tz); if (r.drop) keep(null); return line(chat, r.say); }
+        if (c.draft && now() - c.touched < HOUR) { const r = withWho(c.draft, text); if (r.draft) return begin(chat, phone, r.draft, q.name, p.tz); if (r.drop) keep(null); if (r.more) keep(r.more); return line(chat, r.say); }
         if (isPlan(text, q.organizer)) { keep(text.slice(0, 500)); return line(chat, WHO); }
       }
       if (['cancelled', 'done'].includes(p.s.phase) && !q.stopped && !stop && looksLikeKickoff(text, peopleIn(text))) return line(chat, 'Want to plan something new? Say it like "1 hr dinner saturday with Leo".'); // the engine would take it for a new plan and reuse the old one
@@ -229,21 +237,23 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
         if (fresh && /^(keep|keep it|no|nah|nope|old|old one|carry on|never ?mind|nvm)$/.test(bare)) return line(chat, `OK, carrying on with the ${name}.`);
         if (isAnother(text, p.s)) { keep(text.slice(0, 500)); return line(chat, `The ${name} is still open, and I can only do one at a time. Reply "new" to cancel it and plan this instead, or "keep" to carry on with the ${name}.`); }
       }
+      // A guest with a plan of their own: it would be read as an answer to this one.
+      if (!q.organizer && !stop && !['start', 'confirm', 'cancelled', 'done'].includes(p.s.phase) && peopleIn(text).length && isAnother(text, p.s)) return line(chat, `I can only text you about one plan at a time, and ${bot.boss(p.s).name}'s ${p.s.title.toLowerCase()} is still going.${q.asked ? ' I still need your answer on that one.' : ''} You can start yours here: ${publicUrl}`);
       await hear(p, c.person, text, msgId, `phone ${phone}`); save(p);
     });
     // Someone new. The first text is the plan, the second is their name.
     if (stop) return;
     if (c?.draft && !peopleIn(c.draft).length && !looksLikeKickoff(text, peopleIn(text))) {
-      const r = withWho(c.draft, text); if (r.draft || r.drop) store.putChat(chat, null, null, 0, r.draft ?? null, now());
+      const r = withWho(c.draft, text); if (r.draft || r.drop || r.more) store.putChat(chat, null, null, 0, r.draft ?? r.more ?? null, now());
       return line(chat, r.draft ? 'Got it. What name should the others see for you?' : r.say);
     }
-    if (!c?.draft && !peopleIn(text).length && isPlan(text, true)) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, WHO); }
+    if (!c?.draft && !peopleIn(text).length && (isPlan(text, true) || !TALK.test(text) && KIND.test(text.toLowerCase()) && text.trim().split(/\s+/).length <= 7)) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, WHO); }
     if (!c?.draft) { if (!peopleIn(text).length) return line(chat, HELLO); store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, 'Got it. What name should the others see for you?'); }
     if (looksLikeKickoff(text, peopleIn(text))) { store.putChat(chat, null, null, 0, text.slice(0, 500), now()); return line(chat, 'Got it, I\'ll use that one. What name should the others see for you?'); } // a whole new plan instead of a name
     const [mine, more] = nameAndMore(text), draft = more ? `${c.draft}, ${more.replace(/^((oh|ok|okay|wait|sorry|actually|also|lol|um|uh|and|its|it's|make it)\b[\s,]*)+/i, '')}`.slice(0, 500) : c.draft;
     if (more) store.putChat(chat, null, null, 0, draft, now());
     if (!mine) return line(chat, 'Got that too. And what name should the others see for you?');
-    const name = cleanName(mine.replace(/^\s*(hi|hey)?[,!]?\s*(i'?m|my name is|it'?s|call me|just)\s+/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
+    const name = cleanName(mine.replace(/[’‘]/g, "'").replace(/^\s*(hi|hey|oh|lol|ok)?[,!]?\s*(i'?m|my name is|my name'?s|it'?s|call me|just|this is)\s+/i, '').replace(/[,.!\s]+(btw|here|lol|haha|thanks|thx|please|pls)\W*$/i, '')); if (!/\p{L}/u.test(name) || name.split(' ').length > 3) return line(chat, 'Just your first name is fine. What should the others see?');
     return begin(chat, phone, draft, name[0].toUpperCase() + name.slice(1), zone);
   }
   // "2 hr debrief tmrw" is a plan that's only missing who it's with. Guests mostly chat once a plan is over, so they need both a length and a day.
@@ -253,6 +263,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
   const isAnother = (text, s) => {
     const t = text.toLowerCase().replace(/’/g, "'"), kind = KIND.exec(t)?.[0], who = peopleIn(text), on = new Set(s.people.map(p => p.name.toLowerCase().split(' ')[0]));
     if (/\b(i|i'm|im|i've|ive|i'll|my|have|got|busy|can't|cant|free|works?|make it|instead|change|move|shorter|longer|remove|add|invite|late)\b|\b(after|before|til|until|around|during) (the |a )?[a-z]*(lunch|dinner|breakfast|brunch|meeting|class|practice|game|coffee)\b|(lunch|dinner) ?time/.test(t)) return false;
+    if (!who.length && s.phase === 'organizer' && /^\W*(mon|tue|wed|thu|fri|sat|sun|tomorrow|tmrw|tonight|today)/.test(t)) return false; // "sat after 6 or sun lunch" says when they're free
     const other = who.some(n => !on.has(n.toLowerCase().split(' ')[0]));
     if (kind && s.title.toLowerCase().includes(kind) && !other) return false; // "dinner tmrw at 7" about this dinner
     return who.length ? (!!kind || minutesIn(t) !== null) && (other || DETAIL.test(text)) : isPlan(text, true);
@@ -262,6 +273,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     const t = text.trim(), bare = t.toLowerCase().replace(/[^a-z' ]/g, '').trim();
     if (/^(cancel|never ?mind|nvm|forget it|stop|no|nah|nope)( it| that)?$/.test(bare)) return { drop: true, say: "OK, never mind. Text me when you're planning something." };
     const who = /\bwith\b|\bw\//i.test(t) ? t : `with ${t}`, ok = peopleIn(who).length && !quick(t) && !/\b(idk|dunno|nobody|no one|noone|someone|anyone|everyone|not sure|what|who|why|huh|hello|hi|hey)\b/.test(bare);
+    if (!ok && !quick(t) && (isMore(t) || /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*[?.!]*$/i.test(t) || KIND.test(bare)) && !/\?\s*$/.test(t)) return { draft: null, more: `${draft}, ${t}`.slice(0, 500), say: `Got that. ${WHO}` }; // more of the plan
     return ok ? { draft: `${draft} ${who}`.slice(0, 500) } : { say: WHO.replace("Who's it with?", 'I need at least one name.') };
   };
   // Asked for their name, people often finish the plan instead: "on friday", or "joyce, after 6". Returns [name, the rest of the plan].
@@ -296,7 +308,7 @@ export function createApp({ store, ai = null, mail = null, texter = null, zone =
     const p = c.plan && store.plan(c.plan), q = p && bot.person(p.s, c.person), msgs = p && q ? news(p, c) : [], day = today();
     if (!msgs.length) return store.chatDue(null, 0, c.chat);
     if (store.used(day, 'texts') >= max.textsAll) return store.chatDue(now() + HOUR, c.tries, c.chat);
-    const { s } = p, link = () => { const token = newId(24); store.join(hash(token), p.id, q.id); return `${publicUrl}/p/${p.id}#${token}`; }, out = msgs.map(m => m.text);
+    const { s } = p, link = () => { const token = newId(24); store.join(hash(token), p.id, q.id); return `${publicUrl}/p/${p.id}#${token}`; }, out = msgs.map(m => m.text.replace(/\b[Ii]t'll show up here\b/g, "I'll text you").replace("I'll show you here", "I'll text you")); // they're not on the page
     const once = hash(`${c.chat} ${c.touched} ${p.id} ${q.id} ${c.seen} ${q.chat.length}`); // the same on a retry, new for anything else
     if (msgs.some(m => m.invite) && view.isIn(s, q)) out.push(`Add it to your calendar: ${link()}`);
     if (q.organizer && !c.shared && !['start', 'confirm', 'organizer', 'cancelled', 'done'].includes(s.phase)) { out.push(`Send this to the group chat, and I'll text them from there: ${publicUrl}/p/${p.id}`); store.chatShared(c.chat); }

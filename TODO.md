@@ -32,7 +32,8 @@ Read as much as possible from the first text, then ask only for what's missing, 
 - [ ] Guests: who's coming, and who is required or optional
 - [ ] Length
 - [x] Date range: any dates in the next year, up to 62 days per plan
-- [ ] Sensible hours by type, so a dinner isn't offered at 9am
+- [x] Sensible hours by type, so a dinner isn't offered at 9am (meals and nights out so far)
+- [ ] More than one plan at a time from the same phone. For now it asks which one to keep, or sends a link to the other
 - [ ] Times before 9am and after 10pm
 - [ ] Format: in person, video call or phone
 
