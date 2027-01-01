@@ -410,7 +410,7 @@ export function whenText({ frame: f = CLASSIC, limits }, form = false) {
   return describe(limits.length ? limits : f.days.map(day => ({ kind: 'free', day, from: DAY_START, to: DAY_END })), f, false).replaceAll('free ', '');
 }
 export const planForm = k => `What: ${k.title}\nHow long: ${lengthLabel(k.mins)}\nNeed: ${k.invited.filter(n => !k.optional.includes(n)).join(', ')}\nIf they can: ${k.optional.join(', ')}\nWhen: ${whenText(k, true)}\nWhere: ${k.place ?? ''}`;
-// On the form, whatever sits between two commas is one person: "Apurva Sistla, Isaac Lee".
+// On the form, whatever sits between two commas is one person: "Priya Raman, Daniel Lee".
 const entries = x => (x ?? '').split(/[,;&]|\band\b/i).map(n => n.trim()).filter(Boolean);
 export const formNames = text => [...String(text).matchAll(/^\s*(?:need|if they can)\s*:\s*(.*)$/gim)].flatMap(m => entries(m[1])).filter(n => /^\p{L}[\p{L}\p{M}'’.-]*( \p{L}[\p{L}\p{M}'’.-]*){0,2}$/u.test(n) && !n.split(' ').some(w => NOT_NAMES.test(clean(w)))).map(n => n.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' '));
 const listed = (x, names) => [...new Set(entries(x).flatMap(e => { const same = names.find(n => clean(n) === clean(e)); return same ? [same] : namesIn(e, names); }))];
