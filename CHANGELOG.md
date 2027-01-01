@@ -2,6 +2,15 @@
 
 Newest first. Every push gets an entry: what changed, why, and what to look at.
 
+## 1 January 2027: a plan with nobody in it
+
+Why: "2hr 30 min pr debrief tmrw" after a cancelled dinner got "The dinner is cancelled, so nothing to do."
+
+- A plan that doesn't say who it's with is kept, and the bot asks. Just the names is enough of an answer, and "never mind" drops it.
+- "hr 30 min" is an hour and a half. It was read as 30 minutes.
+- A text it can't read after a cancelled plan is told how to start a new one.
+- Look at `isPlan` and `withWho` in `web/app.js`, and `test/ask-who.test.js`.
+
 ## 1 January 2027: second round with real people
 
 Why: a friend planning "4 hours of roblox" answered the name question with "on friday", and the day was lost.

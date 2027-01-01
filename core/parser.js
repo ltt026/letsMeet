@@ -274,6 +274,7 @@ export function minutesIn(t) {
   if (fix && /\d ?(h|hr|hrs|hour|hours)\b/.test(t.slice(0, fix.index))) return Math.min(MAX_MINS, fix[1] * 60);
   let m, mins = null;
   if ((m = t.match(/(\d+) ?h(?:r|rs|our|ours)? ?(?:and )?(\d+) ?m?/))) mins = +m[1] * 60 + +m[2];
+  else if ((m = t.match(/(?<!\d ?|half |half an )\b(?:hr|hour) ?(?:and )?(\d+) ?m(?:in|ins|inutes)?\b/))) mins = 60 + +m[1]; // "hr 30 min"
   else if (/\b(an?|one) (hour|hr) and a half\b|\b(hour|hr) and a half\b/.test(t)) mins = 90;
   else if (/\bhalf (an )?(hour|hr)\b/.test(t)) mins = 30;
   else if (/\bcouple (of )?(hours|hrs)\b/.test(t)) mins = 120;
@@ -284,7 +285,7 @@ export function minutesIn(t) {
   return mins === null ? null : Math.min(MAX_MINS, Math.max(10, Math.ceil(mins / 5) * 5));
 }
 export const lengthLabel = m => m < 60 ? `${m} min` : m === 60 ? '1 hour' : m % 60 ? `${Math.floor(m / 60)} hr ${m % 60} min` : `${m / 60} hours`;
-const KIND = /\b(meeting|dinner|lunch|breakfast|brunch|coffee|call|study session|hangout|practice|rehearsal|sync|party|interview|game)\b/;
+export const KIND = /\b(meeting|dinner|lunch|breakfast|brunch|coffee|call|study session|hangout|practice|rehearsal|sync|party|interview|game)\b/;
 
 // Which days and hours the organizer ruled in or out, a clause at a time.
 function limitsIn(t, f) {
