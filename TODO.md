@@ -164,6 +164,11 @@ Today it's one Node process and one SQLite file, run from a laptop through a tem
 ## Design
 
 - [ ] UI refresh of the web pages (`web/public/`). Luke's collaborator is doing this one, so leave the look alone until then
+  - [ ] Pick one app we love as the reference, and save a few of its screens (Mobbin has plenty)
+  - [ ] Try a few looks for the three screens (start, who are you, the plan) in Google Stitch, v0 or Claude Design, and pick one together
+  - [ ] Keep it to one font, one accent color and the same spacing everywhere, and cut anything that isn't needed
+  - [ ] Rebuild the chosen look in the plain HTML and CSS here. v0 writes React, so copy the look, not the code
+  - [ ] Check it on real phones, in light and dark, and watch one person who hasn't seen it make a plan
 
 ## Limits and abuse
 
